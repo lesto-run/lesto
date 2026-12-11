@@ -3,7 +3,9 @@ import type { ChannelKind } from "./types";
 
 export const PAIR_CODE_DIGITS = 8;
 export const PAIR_CODE_TTL_MS = 10 * 60_000;
-export const MAX_PAIR_CODE_FAILURES = 5;
+export const MAX_PAIR_CODE_TRIES = 50;
+export const MAX_SENDER_PAIR_TRIES = 3;
+export const SENDER_PAIR_WINDOW_MS = 24 * 60 * 60_000;
 export const MANAGE_TOKEN_TTL_MS = 10 * 60_000;
 export const SEEN_MESSAGE_TTL_MS = 24 * 60 * 60_000;
 export const NUDGE_INTERVAL_MS = 24 * 60 * 60_000;
@@ -13,6 +15,7 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS channel_pair_code (id INTEGER PRIMARY KEY CHECK (id = 1), code_sha256 TEXT NOT NULL, generation INTEGER NOT NULL, expires_at INTEGER NOT NULL, failures INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS channel_manage_token (id INTEGER PRIMARY KEY CHECK (id = 1), token_sha256 TEXT NOT NULL, expires_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS channel_seen (channel TEXT NOT NULL, message_id TEXT NOT NULL, seen_at INTEGER NOT NULL, PRIMARY KEY (channel, message_id))",
+  "CREATE TABLE IF NOT EXISTS channel_pair_tries (channel TEXT NOT NULL, sender TEXT NOT NULL, window_start INTEGER NOT NULL, tries INTEGER NOT NULL, PRIMARY KEY (channel, sender))",
   "CREATE TABLE IF NOT EXISTS channel_nudges (channel TEXT NOT NULL, sender TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (channel, sender))",
   "CREATE TABLE IF NOT EXISTS channel_plans (plan_id TEXT PRIMARY KEY, channel TEXT NOT NULL, sender TEXT NOT NULL, reply_to TEXT NOT NULL, created_at INTEGER NOT NULL, notified INTEGER NOT NULL DEFAULT 0)",
 ];
@@ -109,6 +112,22 @@ export class ChannelStore {
     return inserted.meta.changes === 1;
   }
 
+  /** Takes one of a sender's daily pair tries; false once they are used, so no one sender can burn the owner's code. */
+  async takePairTry(channel: ChannelKind, sender: string, now: number): Promise<boolean> {
+    const db = await this.ready();
+    await db
+      .prepare("DELETE FROM channel_pair_tries WHERE window_start <= ?1")
+      .bind(now - SENDER_PAIR_WINDOW_MS)
+      .run();
+    const taken = await db
+      .prepare(
+        "INSERT INTO channel_pair_tries (channel, sender, window_start, tries) VALUES (?1, ?2, ?3, 1) ON CONFLICT (channel, sender) DO UPDATE SET tries = tries + 1 WHERE channel_pair_tries.tries < ?4",
+      )
+      .bind(channel, sender, now, MAX_SENDER_PAIR_TRIES)
+      .run();
+    return taken.meta.changes === 1;
+  }
+
   async pairing(channel: ChannelKind, sender: string): Promise<Pairing | null> {
     const db = await this.ready();
     const row = await db
@@ -165,7 +184,7 @@ export class ChannelStore {
       .prepare(
         "UPDATE channel_pair_code SET failures = failures + 1 WHERE id = 1 AND expires_at > ?1 AND failures < ?2 RETURNING code_sha256, generation, expires_at, failures",
       )
-      .bind(now, MAX_PAIR_CODE_FAILURES)
+      .bind(now, MAX_PAIR_CODE_TRIES)
       .first<CodeRow>();
     if (live === null) return "no-live-code";
     if (presented !== live.code_sha256) return "wrong-code";

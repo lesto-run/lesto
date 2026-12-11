@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { MAX_PAIR_CODE_FAILURES, PAIR_CODE_TTL_MS } from "../src/store";
+import {
+  MAX_PAIR_CODE_TRIES,
+  MAX_SENDER_PAIR_TRIES,
+  PAIR_CODE_TTL_MS,
+  SENDER_PAIR_WINDOW_MS,
+} from "../src/store";
 import { ORIGIN, sendblueRequest } from "./fakes";
 import { harness, type Harness } from "./harness";
 
@@ -37,22 +42,51 @@ test("the owner pairs a phone with the code, and the code works once", async () 
   const code = await h.pairingCode();
   assert.match(code, /^\d{4} \d{4}$/);
   assert.match(await text(h, `pair ${code}`), /^Connected\./);
-  assert.match(await text(h, `pair ${code}`, "+15550009999"), /expired or was used/);
+  assert.match(await text(h, `pair ${code}`, "+15550009999"), /did not work/);
 });
 
 test("a pairing code expires after its window", async () => {
   const h = await harness();
   const code = await h.pairingCode();
   h.clock += PAIR_CODE_TTL_MS;
-  assert.match(await text(h, `pair ${code}`), /expired or was used/);
+  assert.match(await text(h, `pair ${code}`), /did not work/);
 });
 
-test("wrong codes burn the live code, so it cannot be guessed", async () => {
+test("wrong codes from many senders burn the live code, so it cannot be guessed", async () => {
   const h = await harness();
   const code = await h.pairingCode();
-  for (let attempt = 0; attempt < MAX_PAIR_CODE_FAILURES; attempt += 1)
-    assert.match(await text(h, "pair 0000 0000", `+1555000${attempt}`), /wrong/);
-  assert.match(await text(h, `pair ${code}`), /expired or was used/);
+  for (let attempt = 0; attempt < MAX_PAIR_CODE_TRIES; attempt += 1)
+    assert.match(await text(h, "pair 0000 0000", `+1555${attempt}`), /did not work/);
+  assert.match(await text(h, `pair ${code}`), /did not work/);
+});
+
+test("a few strangers' wrong guesses leave the owner's code working", async () => {
+  const h = await harness();
+  const code = await h.pairingCode();
+  for (let stranger = 0; stranger < 10; stranger += 1)
+    await text(h, "pair 0000 0000", `+1555000${stranger}`);
+  assert.match(await text(h, `pair ${code}`), /^Connected\./);
+});
+
+test("one sender gets a few pair tries a day; after that nothing is checked or answered", async () => {
+  const h = await harness();
+  const code = await h.pairingCode();
+  const stranger = "+15550000001";
+  const replies: string[] = [];
+  for (let attempt = 0; attempt < MAX_SENDER_PAIR_TRIES + 3; attempt += 1)
+    replies.push(await text(h, "pair 0000 0000", stranger));
+  assert.equal(replies.filter((reply) => reply !== "").length, MAX_SENDER_PAIR_TRIES);
+  assert.equal(await text(h, `pair ${code}`, stranger), "");
+  h.clock += SENDER_PAIR_WINDOW_MS;
+  assert.match(await text(h, `pair ${await h.pairingCode()}`, stranger), /^Connected\./);
+});
+
+test("a wrong code and an expired code get the same reply, so a stranger learns nothing", async () => {
+  const h = await harness();
+  const wrongWhileLive = (await h.pairingCode(), await text(h, "pair 0000 0000", "+15550000001"));
+  h.clock += PAIR_CODE_TTL_MS;
+  const afterExpiry = await text(h, "pair 0000 0000", "+15550000002");
+  assert.equal(wrongWhileLive, afterExpiry);
 });
 
 test("the pairing page shows paired chats and disconnects one with the page's token", async () => {

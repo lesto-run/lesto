@@ -52,7 +52,9 @@ size delta is measured in the report. Chat SDK stays the right choice for a sepa
 1. The owner opens `<site>/channels/pair` and taps Face ID. This uses the pinned-passkey ceremony that OAuth consent
    uses (`consentOptions` / `verifyConsentPasskey` with a one-time handle this package mints), so an AI app grant and a
    chat identity are the same trust decision and carry the same passkey `generation`.
-2. The page shows a one-time code (8 digits, 10 minutes, one live code at a time, burned after 5 wrong tries).
+2. The page shows a one-time code (8 digits, 10 minutes, one live code at a time, burned after 50 tries from all
+   senders). Each sender gets 3 pair tries a day, so one stranger cannot burn the owner's code, and a wrong or
+   expired code gets the same reply.
 3. The owner sends `pair 1234 5678` from the chat. The verified sender id becomes a paired identity: Sendblue
    `number`, Slack `team:user`, Discord user id.
 4. A message from an unpaired identity changes nothing. It gets one "pair first" reply per identity a day.

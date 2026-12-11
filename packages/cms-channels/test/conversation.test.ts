@@ -83,7 +83,10 @@ test("a failure after the message was read gets a reply that nothing changed", a
   h.assistant.decide = async () => {
     throw new Error("model timed out");
   };
-  assert.match(await text(h, "change the hours"), /nothing was planned/);
+  assert.match(
+    await text(h, "change the hours"),
+    /Something went wrong\. The live site did not change/,
+  );
 });
 
 test("the model's model setting comes from D1, so it changes without a deploy", async () => {

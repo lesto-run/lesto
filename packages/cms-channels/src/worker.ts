@@ -24,7 +24,7 @@ export const CHANNELS_PREFIX = "/channels/";
 const MAX_BODY_BYTES = 100_000;
 const HANDLE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const PUBLISH_RESULT = /^\/api\/plans\/([0-9a-f]{32})\/(?:approve\/verify|publish\/retry)$/;
-const FAILED_REPLY = "Something went wrong, and nothing was planned. The live site did not change.";
+const FAILED_REPLY = "Something went wrong. The live site did not change.";
 const STATUS_FOR_CODE: Readonly<Record<string, number>> = {
   BAD_REQUEST: 400,
   CONSENT_UNKNOWN: 400,

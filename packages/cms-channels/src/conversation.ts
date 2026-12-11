@@ -107,19 +107,15 @@ export class Conversation {
       if (!(await store.shouldNudge(message.channel, message.sender, now()))) return null;
       return `This chat is not connected to the site. The owner can connect it at ${pairPageUrl(this.deps.origin)}`;
     }
+    if (!(await store.takePairTry(message.channel, message.sender, now()))) return null;
     const redeemed = await store.redeemPairCode(
       `${command[1]}${command[2]}`,
       { channel: message.channel, sender: message.sender, replyTo: message.replyTo },
       now(),
     );
-    switch (redeemed) {
-      case "paired":
-        return 'Connected. Send a change, like "change our Saturday hours to 9 to 2". You approve every change on a review page with your passkey.';
-      case "wrong-code":
-        return "That code is wrong. Check the code on the pairing page.";
-      case "no-live-code":
-        return `That code expired or was used. Get a new one at ${pairPageUrl(this.deps.origin)}`;
-    }
+    if (redeemed === "paired")
+      return 'Connected. Send a change, like "change our Saturday hours to 9 to 2". You approve every change on a review page with your passkey.';
+    return `That code did not work. Get a new code at ${pairPageUrl(this.deps.origin)}`;
   }
 
   private async pendingPlan(site: SiteOperations, message: Inbound): Promise<PlanView | null> {
