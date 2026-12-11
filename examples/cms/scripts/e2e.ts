@@ -1,7 +1,7 @@
 // End to end against the deployed one-Worker site and the real Cloudflare API:
 // bootstrap → pin passkey → OAuth connect like an AI app → MCP plan → preview → refused approvals → Approve tap publishes → undo
 // → a Worker secret change makes a new live version that planning adopts → a D1 setting changes while a plan waits
-// → passkey reset.
+// → the recovery page and the freeze token → passkey reset → owner recovery with the recovery code.
 // Usage: SETUP_SECRET=... E2E_WRANGLER_CONFIG=<wrangler.jsonc> bun scripts/e2e.ts <site-origin> <evidence.jsonl>
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -328,6 +328,20 @@ if (wranglerConfig !== undefined) {
   });
 }
 
+const recoverPage = await pageText(`${origin}/recover`);
+record("the recovery page loads on the site origin", recoverPage.status === 200 && recoverPage.text.includes("Recovery code"), { status: recoverPage.status });
+const wrongRecovery = await post("/api/recover", { code: "not-the-recovery-code" });
+record("a wrong recovery code is refused", wrongRecovery.status === 403 && wrongRecovery.json.refused === "RECOVERY_CODE_INVALID", { status: wrongRecovery.status, refused: wrongRecovery.json.refused });
+const recoveryWithoutOrigin = await post("/api/recover", { code: setupSecret }, {});
+record("a recovery request without the site's Origin is refused", recoveryWithoutOrigin.status === 403 && recoveryWithoutOrigin.json.refused === "ORIGIN_NOT_ALLOWED", { status: recoveryWithoutOrigin.status });
+
+const freeze = await admin("/admin/code-deploy/begin");
+const secondFreeze = await admin("/admin/code-deploy/begin");
+record("a code deploy cannot begin while another holds the freeze", freeze.status === 200 && secondFreeze.status === 503 && secondFreeze.json.refused === "BUSY", { first: freeze.status, second: secondFreeze.status });
+const wrongEnd = await admin("/admin/code-deploy/end", { freezeToken: "not-the-token" });
+const rightEnd = await admin("/admin/code-deploy/end", { freezeToken: freeze.json.freezeToken });
+record("only the token that began a freeze ends it", wrongEnd.status === 403 && wrongEnd.json.refused === "FREEZE_TOKEN_INVALID" && rightEnd.status === 200, { wrong: wrongEnd.status, right: rightEnd.status });
+
 if (process.env.E2E_RESET === "1") {
   const reset = await admin("/admin/passkeys/reset");
   // KV list is eventually consistent, so revokedAppGrants can miss grants made minutes ago; the generation check below is what disconnects them.
@@ -354,6 +368,24 @@ if (process.env.E2E_RESET === "1") {
     body: JSON.stringify({ jsonrpc: "2.0", id: 100, method: "tools/list" }),
   });
   record("after the reset, a connection made with the new passkey works (its grant carries the new generation)", afterReconnect.status === 200, { status: afterReconnect.status });
+
+  const recovered = await post("/api/recover", { code: setupSecret });
+  const newRecoveryCode = String(recovered.json.recoveryCode ?? "");
+  record("the recovery code alone resets the passkeys and returns a new code and a setup link", recovered.status === 200 && newRecoveryCode.length > 20 && String(recovered.json.setupUrl).startsWith(`${origin}/setup#`), {
+    status: recovered.status,
+    removed: recovered.json.removed,
+  });
+  const afterRecovery = await fetch(`${origin}/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${newToken}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 101, method: "tools/list" }),
+  });
+  record("the AI app's token stops working after a recovery", afterRecovery.status === 401, { status: afterRecovery.status });
+  const oldCodeAdmin = await admin("/admin/live-content");
+  const newCodeAdmin = await post("/admin/live-content", {}, { authorization: `Bearer ${newRecoveryCode}` });
+  record("the old recovery code stops working and the new one opens admin", oldCodeAdmin.status === 401 && newCodeAdmin.status === 200, { old: oldCodeAdmin.status, new: newCodeAdmin.status });
+  execFileSync("bun", ["scripts/secret.ts", "SETUP_SECRET"], { input: setupSecret, env: { ...process.env, WRANGLER_CONFIG: wranglerConfig ?? "" }, stdio: ["pipe", "ignore", "inherit"] });
+  record("the operator can set the recovery code back without a Worker version", (await admin("/admin/live-content")).status === 200);
 }
 
 async function connectAgain(authenticator: SoftAuthenticator): Promise<string> {
