@@ -95,9 +95,12 @@ export class FakeAccount {
 
   private siteTokenApi(method: string, pathname: string, token: string): Answer {
     const base = `/accounts/${ACCOUNT.id}`;
-    if (method === "GET" && pathname === `${base}/workers/scripts`)
-      return token === WIDE_TOKEN ? ok([]) : fail(403, 10000, "Authentication error");
     const deployments = pathname.match(/\/workers\/scripts\/([^/]+)\/deployments$/);
+    const isMissing = deployments !== null && !this.workers.has(deployments[1] ?? "");
+    if (method === "GET" && isMissing && token === WIDE_TOKEN)
+      return fail(404, 10007, "This Worker does not exist on your account.");
+    if (method === "GET" && pathname === `${base}/workers/scripts`)
+      return ok([...this.workers.keys()].map((id) => ({ id })));
     const canSee =
       method === "GET" &&
       deployments !== null &&

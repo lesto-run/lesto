@@ -15,6 +15,8 @@ const BUSINESS_NAME = /^[^\r\n]{1,80}$/;
 // workers.dev labels are at most 63 characters, and a preview host adds "<8 hex>-" in front of the Worker name.
 const WORKER_NAME = /^[a-z0-9][a-z0-9-]{0,53}$/;
 const SUBDOMAIN_NOT_REGISTERED = 10007;
+const SCRIPT_NOT_FOUND = 10007;
+const MISSING_WORKER_SUFFIX = "scope-probe-does-not-exist";
 const PREVIEW_SECRET_BYTES = 32;
 const TOKEN_ATTEMPTS = 3;
 const SITE_WAIT_MS = 90_000;
@@ -292,13 +294,16 @@ export async function checkSiteToken(
       reason: `This token cannot see the Worker ${workerName} (${reasons(deployments)}). Give it Workers Scripts edit on that Worker.`,
       accountWide: false,
     };
-  const everyWorker = await cfCall(
+  // Measured 2026-12-11: for a Worker that does not exist, a per-Worker token gets 403 ("No access") and an
+  // account-wide token gets 404 code 10007. A scoped token's script list is filtered, so listing proves nothing.
+  const missingWorker = await cfCall(
     deps.fetch,
     token,
     "GET",
-    `/accounts/${accountId}/workers/scripts`,
+    `/accounts/${accountId}/workers/scripts/${workerName}-${MISSING_WORKER_SUFFIX}/deployments`,
   );
-  return { ok: true, reason: "", accountWide: everyWorker.success };
+  const accountWide = missingWorker.errors.some((error) => error.code === SCRIPT_NOT_FOUND);
+  return { ok: true, reason: "", accountWide };
 }
 
 async function siteToken(
