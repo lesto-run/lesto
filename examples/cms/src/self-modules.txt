@@ -1,1 +1,1 @@
-NOT BUILT: npm run build writes the Worker's own modules into dist/self-modules.txt.
+NOT BUILT: bun run deploy writes the Worker's own modules into dist/self-modules.txt.

@@ -5,11 +5,13 @@ import { appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readWranglerConfig } from "./wrangler-config";
+import { readFileSync } from "node:fs";
+
+import { parseWranglerConfig } from "@lesto/cms/cli";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const [evidencePath = ""] = process.argv.slice(2);
-const origin = readWranglerConfig(process.env.WRANGLER_CONFIG ?? join(ROOT, "wrangler.jsonc")).vars.SITE_ORIGIN;
+const origin = parseWranglerConfig(readFileSync(process.env.WRANGLER_CONFIG ?? join(ROOT, "wrangler.jsonc"), "utf8")).vars.SITE_ORIGIN;
 
 async function liveContent(): Promise<{ status: number; versionId?: string; contentJson?: string }> {
   const response = await fetch(`${origin}/admin/live-content`, {

@@ -1,8 +1,8 @@
 // One Worker per site: it serves the site and is its own control plane.
-// Fill in the four <...> values, then deploy with `bun scripts/deploy.ts --first`.
-// Later deploys use `bun scripts/deploy.ts`, never `wrangler deploy`: each version must carry the Worker's own modules
+// `bun run setup "Business Name"` fills in every <...> value and makes the first deploy.
+// Later deploys use `bun run deploy`, never a plain wrangler deploy: each version must carry the Worker's own modules
 // (self-modules.txt) and the live content (content.txt).
-// No Worker secrets: CF_API_TOKEN, SETUP_SECRET, PREVIEW_SECRET and PASSKEY_RESET_UNTIL live in D1 (bun scripts/secret.ts NAME).
+// No Worker secrets: CF_API_TOKEN, SETUP_SECRET, PREVIEW_SECRET and PASSKEY_RESET_UNTIL live in D1 (bun run secret -- NAME).
 {
 	"name": "my-site",
 	"main": "src/worker.ts",

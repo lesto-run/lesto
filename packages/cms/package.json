@@ -1,7 +1,7 @@
 {
   "name": "@lesto/cms",
   "version": "0.0.0",
-  "description": "PREVIEW (not part of the supported v1 surface) — an agent-first CMS for site owners on one Cloudflare Worker: the owner's AI plans a change over MCP, the change becomes a private preview version, and nothing goes live until the owner approves with a pinned passkey. The Worker serves the site and is its own control plane (D1 state, OAuth for AI apps). Experimental, coverage-gate-exempt (declares no test:cov).",
+  "description": "PREVIEW (not part of the supported v1 surface) \u2014 an agent-first CMS for site owners on one Cloudflare Worker: the owner's AI plans a change over MCP, the change becomes a private preview version, and nothing goes live until the owner approves with a pinned passkey. The Worker serves the site and is its own control plane (D1 state, OAuth for AI apps). Experimental, coverage-gate-exempt (declares no test:cov).",
   "type": "module",
   "private": true,
   "sideEffects": false,
@@ -13,6 +13,10 @@
     "./ops": {
       "types": "./src/ops.ts",
       "import": "./src/ops.ts"
+    },
+    "./cli": {
+      "types": "./src/cli.ts",
+      "import": "./src/cli.ts"
     }
   },
   "scripts": {

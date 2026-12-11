@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 
@@ -20,6 +20,7 @@ export interface CliDeps {
   readonly exec: Exec;
   readonly readText: (path: string) => string | null;
   readonly writeText: (path: string, text: string) => void;
+  readonly listDir: (path: string) => readonly string[];
   readonly prompt: (question: string) => Promise<string>;
   readonly log: (line: string) => void;
   readonly randomToken: (bytes: number) => string;
@@ -41,6 +42,7 @@ export function nodeDeps(root: string): CliDeps {
       }),
     readText: (path) => (existsSync(path) ? readFileSync(path, "utf8") : null),
     writeText: (path, text) => writeFileSync(path, text),
+    listDir: (path) => readdirSync(path),
     prompt: async (question) => {
       const lines = createInterface({ input: process.stdin, output: process.stdout });
       try {
