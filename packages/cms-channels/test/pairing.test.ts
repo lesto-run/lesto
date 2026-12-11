@@ -81,6 +81,16 @@ test("one sender gets a few pair tries a day; after that nothing is checked or a
   assert.match(await text(h, `pair ${await h.pairingCode()}`, stranger), /^Connected\./);
 });
 
+test("an owner who used up their tries gets them back with a new code from the passkey page", async () => {
+  const h = await harness();
+  await h.pairingCode();
+  let last = "";
+  for (let attempt = 0; attempt < MAX_SENDER_PAIR_TRIES; attempt += 1)
+    last = await text(h, "pair 0000 0000");
+  assert.match(last, /3 tries/);
+  assert.match(await text(h, `pair ${await h.pairingCode()}`), /^Connected\./);
+});
+
 test("a wrong code and an expired code get the same reply, so a stranger learns nothing", async () => {
   const h = await harness();
   const wrongWhileLive = (await h.pairingCode(), await text(h, "pair 0000 0000", "+15550000001"));

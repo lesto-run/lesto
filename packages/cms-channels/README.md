@@ -41,4 +41,5 @@ Why it is built this way, with measurements: [DESIGN.md](./DESIGN.md).
   or ask what the site says.
 - `unpair` disconnects the chat. The pairing page lists paired chats and disconnects them. A passkey reset
   disconnects every chat.
-- Messages from a chat that is not paired change nothing. That sender gets one "not connected" reply a day.
+- Messages from a chat that is not paired change nothing. That sender gets at most four replies a day: one "not
+  connected" and up to three answers to `pair`. A new code from the pairing page gives every chat its tries back.

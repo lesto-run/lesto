@@ -154,12 +154,13 @@ export class ChannelStore {
     return deleted.meta.changes === 1;
   }
 
-  /** A new code replaces any live one. Only the owner's passkey ceremony calls this. */
+  /** A new code replaces any live one and gives every sender its tries back. Only the owner's passkey calls this. */
   async issuePairCode(
     generation: number,
     now: number,
   ): Promise<{ code: string; expiresAt: number }> {
     const db = await this.ready();
+    await db.prepare("DELETE FROM channel_pair_tries").run();
     const code = randomDigits(PAIR_CODE_DIGITS);
     const expiresAt = now + PAIR_CODE_TTL_MS;
     await db

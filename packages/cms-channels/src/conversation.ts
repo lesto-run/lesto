@@ -2,7 +2,7 @@ import { isLestoError, type LestoError } from "@lesto/errors";
 import type { PlanView } from "@lesto/cms";
 
 import { MAX_SITE_CHARS, type Assistant, type Decision } from "./assistant";
-import type { ChannelStore } from "./store";
+import { MAX_SENDER_PAIR_TRIES, type ChannelStore } from "./store";
 import type { Inbound, SiteOperations } from "./types";
 
 export const PAIR_COMMAND = /^\s*pair\s+(\d{4})[\s-]?(\d{4})\s*$/i;
@@ -107,7 +107,10 @@ export class Conversation {
       if (!(await store.shouldNudge(message.channel, message.sender, now()))) return null;
       return `This chat is not connected to the site. The owner can connect it at ${pairPageUrl(this.deps.origin)}`;
     }
-    if (!(await store.takePairTry(message.channel, message.sender, now()))) return null;
+    if (!(await store.takePairTry(message.channel, message.sender, now()))) {
+      this.deps.log?.({ event: "channel.pair-limited", channel: message.channel });
+      return null;
+    }
     const redeemed = await store.redeemPairCode(
       `${command[1]}${command[2]}`,
       { channel: message.channel, sender: message.sender, replyTo: message.replyTo },
@@ -115,7 +118,7 @@ export class Conversation {
     );
     if (redeemed === "paired")
       return 'Connected. Send a change, like "change our Saturday hours to 9 to 2". You approve every change on a review page with your passkey.';
-    return `That code did not work. Get a new code at ${pairPageUrl(this.deps.origin)}`;
+    return `That code did not work. A chat gets ${MAX_SENDER_PAIR_TRIES} tries until a new code is made. Get a new code at ${pairPageUrl(this.deps.origin)}`;
   }
 
   private async pendingPlan(site: SiteOperations, message: Inbound): Promise<PlanView | null> {

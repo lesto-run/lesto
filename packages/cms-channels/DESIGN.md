@@ -53,11 +53,12 @@ size delta is measured in the report. Chat SDK stays the right choice for a sepa
    uses (`consentOptions` / `verifyConsentPasskey` with a one-time handle this package mints), so an AI app grant and a
    chat identity are the same trust decision and carry the same passkey `generation`.
 2. The page shows a one-time code (8 digits, 10 minutes, one live code at a time, burned after 50 tries from all
-   senders). Each sender gets 3 pair tries a day, so one stranger cannot burn the owner's code, and a wrong or
+   senders). Each sender gets 3 pair tries a day (each answered), so one stranger cannot burn the owner's code, and a wrong or
    expired code gets the same reply.
 3. The owner sends `pair 1234 5678` from the chat. The verified sender id becomes a paired identity: Sendblue
    `number`, Slack `team:user`, Discord user id.
-4. A message from an unpaired identity changes nothing. It gets one "pair first" reply per identity a day.
+4. A message from an unpaired identity changes nothing. It gets at most four replies a day: one "pair first" and up
+   to three answers to `pair`. A new code from the passkey page gives every sender its tries back.
 5. A passkey reset bumps the generation. A paired identity from an older generation is dropped on its next message.
 
 Every inbound request is verified before parsing: Slack `v0` HMAC-SHA256 over `v0:ts:body` with a 5-minute window;
