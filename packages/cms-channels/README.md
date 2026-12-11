@@ -8,10 +8,11 @@ Why it is built this way, with measurements: [DESIGN.md](./DESIGN.md).
 
 ## Turn it on
 
-1. Use `src/channels.ts` as the Worker entry, and add the Workers AI binding to `wrangler.jsonc`:
+1. Use `src/channels/worker.ts` as the Worker entry, and add the Workers AI binding to `wrangler.jsonc`. The entry file
+   is named `worker.ts` because the deploy command ships `dist/worker.js`:
 
    ```jsonc
-   "main": "src/channels.ts",
+   "main": "src/channels/worker.ts",
    "ai": { "binding": "AI" },
    ```
 
