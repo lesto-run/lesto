@@ -45,7 +45,7 @@ export interface WaitUntil {
 
 /** The pinned-passkey ceremony OAuth consent uses; pairing a chat is the same trust decision as connecting an AI app. */
 export interface OwnerCeremony {
-  consentOptions(handle: string): Promise<{ options: unknown }>;
+  consentOptions(handle: string, client: string): Promise<{ options: unknown }>;
   verifyConsentPasskey(handle: string, response: unknown): Promise<{ generation: number }>;
 }
 
@@ -162,11 +162,12 @@ export function channelsFetch<E extends ChannelsEnv, R extends Request, C extend
     return received.response;
   }
 
-  async function pairOptions(env: E): Promise<Response> {
+  async function pairOptions(request: Request, env: E): Promise<Response> {
     const handle = randomToken(32);
+    const client = request.headers.get("cf-connecting-ip") ?? "unknown";
     const { options: passkeyOptions } = await (
       await options.siteControl(env)
-    ).consentOptions(handle);
+    ).consentOptions(handle, client);
     return json(200, { handle, options: passkeyOptions });
   }
 
@@ -221,7 +222,7 @@ export function channelsFetch<E extends ChannelsEnv, R extends Request, C extend
     });
     if (gate !== null) return json(gate.status, { refused: gate.code, message: gate.message });
     if (request.method === "POST" && pathname === "/channels/api/pair/options")
-      return pairOptions(env);
+      return pairOptions(request, env);
     if (request.method === "POST" && pathname === "/channels/api/pair/verify")
       return pairVerify(request, env);
     if (request.method === "POST" && pathname === "/channels/api/unpair")

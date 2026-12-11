@@ -93,7 +93,10 @@ export class FakeSite implements ChannelSite {
     return generation === this.generation;
   }
 
-  async consentOptions(handle: string): Promise<{ options: unknown }> {
+  readonly consentClients: string[] = [];
+
+  async consentOptions(handle: string, client: string): Promise<{ options: unknown }> {
+    this.consentClients.push(client);
     this.handles.add(handle);
     return { options: { challenge: "challenge" } };
   }

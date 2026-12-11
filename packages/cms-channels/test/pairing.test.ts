@@ -37,6 +37,23 @@ test("the pairing API refuses a request from another origin", async () => {
   assert.equal(options.body.refused, "ORIGIN_NOT_ALLOWED");
 });
 
+test("pairing passkey challenges are budgeted per caller network, like AI sign-in", async () => {
+  const h = await harness();
+  await h.send(
+    new Request(`${ORIGIN}/channels/api/pair/options`, {
+      method: "POST",
+      headers: {
+        host: new URL(ORIGIN).host,
+        origin: ORIGIN,
+        "content-type": "application/json",
+        "cf-connecting-ip": "203.0.113.7",
+      },
+      body: "{}",
+    }),
+  );
+  assert.deepEqual(h.site.consentClients, ["203.0.113.7"]);
+});
+
 test("the owner pairs a phone with the code, and the code works once", async () => {
   const h = await harness();
   const code = await h.pairingCode();
