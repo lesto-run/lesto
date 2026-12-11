@@ -17,6 +17,10 @@
     "./cli": {
       "types": "./src/cli.ts",
       "import": "./src/cli.ts"
+    },
+    "./bundle-stubs/*": {
+      "types": "./src/bundle-stubs/*.ts",
+      "default": "./src/bundle-stubs/*.ts"
     }
   },
   "scripts": {

@@ -12,6 +12,12 @@
 	"preview_urls": true,
 	"preserve_file_names": true,
 	"rules": [{ "type": "Text", "globs": ["**/*.txt"], "fallthrough": false }],
+	"alias": {
+		"ajv": "@lesto/cms/bundle-stubs/ajv",
+		"ajv-formats": "@lesto/cms/bundle-stubs/ajv-formats",
+		"zod-to-json-schema": "@lesto/cms/bundle-stubs/zod-to-json-schema",
+		"zod/v3": "@lesto/cms/bundle-stubs/zod-v3"
+	},
 	"d1_databases": [{ "binding": "DB", "database_name": "my-site", "database_id": "<D1 database id>" }],
 	"kv_namespaces": [{ "binding": "OAUTH_KV", "id": "<KV namespace id>" }],
 	"version_metadata": { "binding": "CF_VERSION_METADATA" },
