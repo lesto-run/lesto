@@ -156,11 +156,13 @@ test("Workers AI is called with JSON mode and the site files, and token counts c
     message: "when do we open?",
     files: { [SITE_FILE]: "Open Saturday 8 to 4." },
     omittedFiles: [],
+    today: "2026-12-11",
     pendingPlan: null,
   });
   assert.equal(calls[0]?.model, "@cf/test/model");
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0]?.input.response_format)).type, "json_schema");
   assert.match(JSON.stringify(calls[0]?.input.messages), /Open Saturday 8 to 4/);
+  assert.match(JSON.stringify(calls[0]?.input.messages), /Today is 2026-12-11/);
   assert.deepEqual(result.usage, { inputTokens: 900, outputTokens: 20 });
   assert.equal(result.decision.reply, "We open at 8.");
 });

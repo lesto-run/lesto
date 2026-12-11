@@ -135,6 +135,7 @@ export class Conversation {
       message: message.text,
       files,
       omittedFiles,
+      today: new Date(this.deps.now()).toISOString().slice(0, 10),
       pendingPlan:
         pending === null ? null : { changes: pending.changes, reviewUrl: pending.reviewUrl },
     });

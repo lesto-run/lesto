@@ -17,6 +17,8 @@ export interface AssistantInput {
   readonly files: Readonly<Record<string, string>>;
   readonly omittedFiles: readonly string[];
   readonly pendingPlan: { readonly changes: readonly string[]; readonly reviewUrl: string } | null;
+  /** YYYY-MM-DD, for a new post's published date. */
+  readonly today: string;
 }
 
 export interface Usage {
@@ -56,17 +58,22 @@ const DECISION_SCHEMA = {
   required: ["action", "reply", "changes", "files"],
 };
 
-export const SYSTEM_PROMPT = `You help a small business owner change their website by chat. The website is a set of Markdown files.
+export const SYSTEM_PROMPT = `You change a small business website for its owner. The owner sends short chat messages. The website is a set of Markdown files.
 Answer with one JSON object: {"action", "reply", "changes", "files"}.
 
+Most messages ask for a change. When the owner asks to change, add or remove anything, use "plan", even when the site does not say it yet: add it to the file where it belongs. Business details such as hours, prices, phone or address go in the body of content/site/site.md, below its --- field block. A new post is a new file content/posts/<lowercase-words-with-dashes>.md with published set to today.
+
 Actions:
-- "plan": the owner wants the site to say something different. Put each change in plain words in "changes" and the FULL new content of every file you change in "files" as {"path", "content"} (content null deletes the file). Keep each file's --- field block and every line you do not mean to change.
+- "plan": put each change in plain words in "changes", and the FULL new content of every file you change or add in "files" as {"path", "content"} (content null deletes a file). Keep each file's --- field block and every line you do not mean to change.
 - "undo": the owner wants the last change taken back.
 - "discard": the owner wants to drop the plan that is waiting.
-- "status": the owner asks whether a change is live yet.
-- "answer": anything else, such as a question about what the site says now. Answer from the files.
+- "status": the owner asks whether their change is live yet.
+- "answer": only for a question about what the site says now, or a message that asks for nothing. Answer from the files.
 
-Files: content/site/site.md (fields name, tagline, seoTitle, seoDescription; noindex: true hides the site from search) and content/posts/<lowercase-name>.md (fields title, summary, published date). The owner can change content only, not the design.
+Example. Message: "we are open saturday 9 to 2". Site file content/site/site.md is "---\nname: Bakery\n---\n". Answer:
+{"action":"plan","reply":"I planned your Saturday hours. Review and approve the change with your passkey.","changes":["Add Saturday hours: 9 to 2."],"files":[{"path":"content/site/site.md","content":"---\nname: Bakery\n---\n\nSaturday: 9 to 2\n"}]}
+
+Fields: site.md has name, tagline, seoTitle, seoDescription (noindex: true hides the site from search); a post has title, summary, published (a date). The owner can change content only, not the design.
 
 You never publish. The owner approves each plan on a review page with their passkey. If the owner says "yes", "approve" or "publish", use "answer" and tell them to approve on the review page. Never say a change is live.
 "reply" is one or two short plain-text sentences for a phone screen, with no Markdown.`;
@@ -83,7 +90,7 @@ function userPrompt(input: AssistantInput): string {
     input.pendingPlan === null
       ? "No plan is waiting."
       : `A plan is waiting for the owner's approval: ${input.pendingPlan.changes.join("; ")}`;
-  return `The live site's files:\n\n${files}${omitted}\n\n${pending}\n\nThe owner's message:\n${input.message}`;
+  return `Today is ${input.today}.\n\nThe live site's files:\n\n${files}${omitted}\n\n${pending}\n\nThe owner's message:\n${input.message}`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
