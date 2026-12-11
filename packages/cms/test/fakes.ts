@@ -1,5 +1,6 @@
 import type { CloudflareApi, UploadedVersion } from "../src/cloudflare";
-import { SiteControl, type RunningVersion } from "../src/core";
+import { SiteControl, type Lock, type RecoveryCodeStore, type RunningVersion } from "../src/core";
+import { sha256Hex } from "../src/passkey";
 import { Store, type Storage } from "../src/state";
 import { SoftAuthenticator } from "../src/soft-authenticator";
 
@@ -28,8 +29,13 @@ export class FakeCloudflare implements CloudflareApi {
   readonly deploys: string[] = [];
   failNextDeploy: DeployFailure | null = null;
   failNextUpload = false;
+  // How many /deployments reads after the next deploy still show the version before it.
+  staleReadsAfterDeploy = 0;
+  calls = 0;
+  private staleLive: { readonly versionId: string | null; remaining: number } | null = null;
 
   async uploadVersion(input: { contentJson: string }): Promise<UploadedVersion> {
+    this.calls += 1;
     if (this.failNextUpload) {
       this.failNextUpload = false;
       throw new Error("Cloudflare API POST /versions failed (403): Authentication error");
@@ -40,16 +46,37 @@ export class FakeCloudflare implements CloudflareApi {
   }
 
   async deploy(versionId: string): Promise<void> {
+    this.calls += 1;
     const failure = this.failNextDeploy;
     this.failNextDeploy = null;
     if (failure === "before-live") throw new Error("network dropped before the deploy");
     this.deploys.push(versionId);
+    if (this.staleReadsAfterDeploy > 0)
+      this.staleLive = { versionId: this.live, remaining: this.staleReadsAfterDeploy };
+    this.staleReadsAfterDeploy = 0;
     this.live = versionId;
     if (failure === "after-live") throw new Error("network dropped after the deploy");
   }
 
   async liveVersionId(): Promise<string | null> {
+    this.calls += 1;
+    if (this.staleLive !== null && this.staleLive.remaining > 0) {
+      this.staleLive.remaining -= 1;
+      return this.staleLive.versionId;
+    }
     return this.live;
+  }
+}
+
+export const RECOVERY_CODE = "recovery-code-for-tests";
+
+export class MemoryRecoveryCode implements RecoveryCodeStore {
+  sha256: string | null = sha256Hex(RECOVERY_CODE);
+
+  async replace(expectedSha256: string, nextSha256: string): Promise<boolean> {
+    if (this.sha256 !== expectedSha256) return false;
+    this.sha256 = nextSha256;
+    return true;
   }
 }
 
@@ -68,6 +95,12 @@ export interface Harness {
   readonly cloudflare: FakeCloudflare;
   readonly store: Store;
   readonly owner: SoftAuthenticator;
+  readonly recoveryCode: MemoryRecoveryCode;
+  readonly sleeps: number[];
+}
+
+export interface SiteOptions {
+  readonly lock?: Lock;
 }
 
 export const NOT_LIVE: RunningVersion = { versionId: "not-the-live-version", contentJson: "" };
@@ -75,9 +108,12 @@ export const NOT_LIVE: RunningVersion = { versionId: "not-the-live-version", con
 export async function setUpSite(
   now: () => number = Date.now,
   running: RunningVersion = NOT_LIVE,
+  options: SiteOptions = {},
 ): Promise<Harness> {
   const storage = new MemoryStorage();
   const cloudflare = new FakeCloudflare();
+  const recoveryCode = new MemoryRecoveryCode();
+  const sleeps: number[] = [];
   const control = new SiteControl({
     storage,
     cloudflare,
@@ -85,7 +121,9 @@ export async function setUpSite(
     productionUrl: "https://site.example.workers.dev",
     previewSecret: PREVIEW_SECRET,
     running,
+    recoveryCode,
     now,
+    sleep: async (ms) => void sleeps.push(ms),
   });
   await control.bootstrap({
     "content/site/site.md": SITE_MD,
@@ -104,7 +142,21 @@ export async function setUpSite(
     pinnedWith: "attended-setup",
   });
   await store.save(state);
-  return { control, storage, cloudflare, store, owner };
+  if (options.lock === undefined)
+    return { control, storage, cloudflare, store, owner, recoveryCode, sleeps };
+  const locked = new SiteControl({
+    storage,
+    cloudflare,
+    origin: ORIGIN,
+    productionUrl: "https://site.example.workers.dev",
+    previewSecret: PREVIEW_SECRET,
+    running,
+    recoveryCode,
+    now,
+    lock: options.lock,
+    sleep: async (ms) => void sleeps.push(ms),
+  });
+  return { control: locked, storage, cloudflare, store, owner, recoveryCode, sleeps };
 }
 
 // A request served by another Worker version: same stored state and Cloudflare account, different running version.
@@ -116,6 +168,8 @@ export function servedBy(harness: Harness, running: RunningVersion): Harness {
     productionUrl: "https://site.example.workers.dev",
     previewSecret: PREVIEW_SECRET,
     running,
+    recoveryCode: harness.recoveryCode,
+    sleep: async (ms) => void harness.sleeps.push(ms),
   });
   return { ...harness, control };
 }

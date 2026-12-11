@@ -213,3 +213,35 @@ document.getElementById("add").addEventListener("click", async () => {
 });`;
   return page("Add another passkey", body, script);
 }
+
+export function recoverPage(): string {
+  const body = `
+<h1>Lost your passkey?</h1>
+<p>Enter the recovery code you got when the site was set up. This removes every passkey, drops any change that waits for approval, and disconnects every AI app. Then you set up a new passkey.</p>
+<label>Recovery code <input id="code" autocomplete="off" spellcheck="false"></label>
+<button id="recover" type="button">Reset my passkeys</button>
+<p id="status" data-state="idle"></p>
+<div id="next" hidden>
+<h2>Write down your new recovery code</h2>
+<p>The old code no longer works. Keep this one somewhere safe; this page shows it only once.</p>
+<pre id="new-code"></pre>
+<a class="preview" id="setup-link" target="_blank" rel="noopener">Set up your new passkey (opens a new tab)</a>
+<p class="muted">Then connect your AI app again: it was disconnected.</p>
+</div>`;
+  const script = `
+document.getElementById("recover").addEventListener("click", async () => {
+  setStatus("Checking the code…", "pending");
+  try {
+    const result = await postJson("/api/recover", { code: document.getElementById("code").value });
+    document.getElementById("code").value = "";
+    document.getElementById("new-code").textContent = result.recoveryCode;
+    document.getElementById("setup-link").href = result.setupUrl;
+    document.getElementById("next").hidden = false;
+    document.getElementById("recover").disabled = true;
+    setStatus("Your passkeys were reset.", "reset");
+  } catch (error) {
+    setStatus("Not reset: " + error.message, "refused");
+  }
+});`;
+  return page("Recover your site", body, script);
+}

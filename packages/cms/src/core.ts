@@ -10,9 +10,16 @@ import {
   ADD_PASSKEY_GRANT_TTL_MS,
   CODE_DEPLOY_FREEZE_MS,
   CONSENT_HANDLE_TTL_MS,
+  DISCARD_PUBLISHING_AFTER_MS,
+  FREEZE_TOKEN_BYTES,
   MAX_LIVE_CONSENT_CHALLENGES,
   MAX_PASSKEY_RESET_WINDOW_MS,
   PLAN_ID_BYTES,
+  PUBLISH_CONFIRM_PAUSE_MS,
+  PUBLISH_CONFIRM_READS,
+  RECOVERY_ATTEMPTS_PER_WINDOW,
+  RECOVERY_CODE_BYTES,
+  RECOVERY_WINDOW_MS,
   SETUP_TOKEN_TTL_MS,
 } from "./config";
 import {
@@ -59,6 +66,13 @@ export interface RunningVersion {
   readonly contentJson: string;
 }
 
+// The recovery code is the setup secret: stored only as its SHA-256 in D1 settings, replaced on each use.
+export interface RecoveryCodeStore {
+  readonly sha256: string | null;
+  // Compare-and-set: true only when the stored hash was still `expectedSha256`.
+  replace(expectedSha256: string, nextSha256: string): Promise<boolean>;
+}
+
 export interface SiteControlDeps {
   readonly storage: Storage;
   readonly cloudflare: CloudflareApi;
@@ -66,14 +80,19 @@ export interface SiteControlDeps {
   readonly productionUrl: string;
   readonly previewSecret: string;
   readonly running: RunningVersion;
+  readonly recoveryCode?: RecoveryCodeStore;
   readonly lock?: Lock;
   readonly now?: () => number;
+  readonly sleep?: (ms: number) => Promise<void>;
 }
 
 const runAlone: Lock = (operation) => operation();
+const realSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const NO_RECOVERY_CODE: RecoveryCodeStore = { sha256: null, replace: async () => false };
 
-const RESET_WINDOW_HINT =
-  "A passkey reset needs PASSKEY_RESET_UNTIL set to a time within the next hour: npm run secret -- PASSKEY_RESET_UNTIL.";
+const RECOVER_HINT =
+  "The owner can reset passkeys with the recovery code on the site's /recover page.";
+const RESET_WINDOW_HINT = `An operator reset needs PASSKEY_RESET_UNTIL set to a time within the next hour (bun run secret -- PASSKEY_RESET_UNTIL). ${RECOVER_HINT}`;
 
 export interface PlanView {
   readonly planId: string;
@@ -133,8 +152,10 @@ export class SiteControl {
   private readonly productionUrl: string;
   private readonly previewSecret: string;
   private readonly running: RunningVersion;
+  private readonly recoveryCode: RecoveryCodeStore;
   private readonly lock: Lock;
   private readonly now: () => number;
+  private readonly sleep: (ms: number) => Promise<void>;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(deps: SiteControlDeps) {
@@ -145,8 +166,30 @@ export class SiteControl {
     this.productionUrl = deps.productionUrl;
     this.previewSecret = deps.previewSecret;
     this.running = deps.running;
+    this.recoveryCode = deps.recoveryCode ?? NO_RECOVERY_CODE;
     this.lock = deps.lock ?? runAlone;
     this.now = deps.now ?? Date.now;
+    this.sleep = deps.sleep ?? realSleep;
+  }
+
+  // Reads that write nothing skip the global lease, so a long publish never makes them BUSY.
+  private unlocked<T>(operation: () => Promise<T>): Promise<T> {
+    return operation();
+  }
+
+  // Cloudflare's /deployments read can lag a deploy that already succeeded.
+  private async confirmLive(versionId: string): Promise<string | null> {
+    let live = await this.cloudflare.liveVersionId();
+    for (let read = 1; read < PUBLISH_CONFIRM_READS && live !== versionId; read += 1) {
+      await this.sleep(PUBLISH_CONFIRM_PAUSE_MS);
+      live = await this.cloudflare.liveVersionId();
+    }
+    return live;
+  }
+
+  private mayStillLand(plan: Plan): boolean {
+    const approvedAt = plan.approvedAt === null ? Number.NaN : Date.parse(plan.approvedAt);
+    return !(approvedAt + DISCARD_PUBLISHING_AFTER_MS <= this.now());
   }
 
   private serialized<T>(operation: () => Promise<T>): Promise<T> {
@@ -220,7 +263,7 @@ export class SiteControl {
           },
         );
       }
-      const live = await this.cloudflare.liveVersionId();
+      const live = await this.confirmLive(uploaded.versionId);
       if (live !== uploaded.versionId) {
         throw new Refusal(
           "PUBLISH_NOT_CONFIRMED",
@@ -235,6 +278,7 @@ export class SiteControl {
         planId: null,
         restores: null,
         at: this.timestamp(),
+        contentSha256: sha256Hex(contentJson),
       });
       state.productionUrl = this.productionUrl;
       await this.store.save(state);
@@ -250,11 +294,16 @@ export class SiteControl {
           "ALREADY_PINNED",
           "A passkey is already pinned. Add another one from a pinned passkey.",
         );
-      const token = randomToken(32, "base64url");
-      state.setupToken = { hash: sha256Hex(token), expiresAt: this.now() + SETUP_TOKEN_TTL_MS };
+      const setupUrl = this.newSetupLink(state);
       await this.store.save(state);
-      return { setupUrl: `${this.origin}/setup#${token}` };
+      return { setupUrl };
     });
+  }
+
+  private newSetupLink(state: State): string {
+    const token = randomToken(32, "base64url");
+    state.setupToken = { hash: sha256Hex(token), expiresAt: this.now() + SETUP_TOKEN_TTL_MS };
+    return `${this.origin}/setup#${token}`;
   }
 
   resetPasskeys(allowedUntil: number): Promise<{ removed: number; discardedPlans: number }> {
@@ -271,16 +320,64 @@ export class SiteControl {
           `This reset window was already used. ${RESET_WINDOW_HINT}`,
         );
       }
-      const removed = state.credentials.length;
-      const waiting = Object.values(state.plans).filter((plan) => plan.status === "planned");
-      for (const plan of waiting) plan.status = "discarded";
-      state.credentials = [];
-      state.addPasskeyGrants = [];
-      state.challenges = [];
-      state.setupToken = null;
-      state.passkeyResets.push({ at: this.timestamp(), window: allowedUntil });
+      const result = this.forgetPasskeys(state, allowedUntil);
       await this.store.save(state);
-      return { removed, discardedPlans: waiting.length };
+      return result;
+    });
+  }
+
+  // Every reset bumps the generation (passkeyResets.length), which every AI grant carries, so old grants stop working.
+  private forgetPasskeys(
+    state: State,
+    window: number,
+  ): { removed: number; discardedPlans: number } {
+    const removed = state.credentials.length;
+    const waiting = Object.values(state.plans).filter((plan) => plan.status === "planned");
+    for (const plan of waiting) plan.status = "discarded";
+    state.credentials = [];
+    state.addPasskeyGrants = [];
+    state.challenges = [];
+    state.setupToken = null;
+    state.passkeyResets.push({ at: this.timestamp(), window });
+    return { removed, discardedPlans: waiting.length };
+  }
+
+  // The owner's own way back in after losing every passkey: the recovery code alone, from a page on the site.
+  // It works once (a new code replaces it), is rate-limited, and disconnects every AI app through the generation.
+  recoverWithCode(code: string): Promise<{
+    setupUrl: string;
+    recoveryCode: string;
+    removed: number;
+    discardedPlans: number;
+  }> {
+    return this.serialized(async () => {
+      const state = await this.store.load();
+      const now = this.now();
+      state.recoveryAttempts = state.recoveryAttempts.filter((at) => at > now - RECOVERY_WINDOW_MS);
+      if (state.recoveryAttempts.length >= RECOVERY_ATTEMPTS_PER_WINDOW) {
+        throw new Refusal(
+          "RATE_LIMITED",
+          "Too many recovery attempts. Wait an hour and try again.",
+          { retryAfterMs: (state.recoveryAttempts[0] ?? now) + RECOVERY_WINDOW_MS - now },
+        );
+      }
+      state.recoveryAttempts.push(now);
+      await this.store.save(state);
+      const storedHash = this.recoveryCode.sha256;
+      if (storedHash === null || !tokenMatchesHash(code, storedHash)) {
+        throw new Refusal("RECOVERY_CODE_INVALID", "That recovery code is not right.");
+      }
+      const result = this.forgetPasskeys(state, 0);
+      const setupUrl = this.newSetupLink(state);
+      await this.store.save(state);
+      const recoveryCode = randomToken(RECOVERY_CODE_BYTES, "base64url");
+      if (!(await this.recoveryCode.replace(storedHash, sha256Hex(recoveryCode)))) {
+        throw new Refusal(
+          "RECOVERY_CODE_INVALID",
+          "That recovery code was just used. Use the newest one.",
+        );
+      }
+      return { setupUrl, recoveryCode, ...result };
     });
   }
 
@@ -298,29 +395,49 @@ export class SiteControl {
     return this.running;
   }
 
-  beginCodeDeploy(): Promise<RunningVersion & { readonly until: string }> {
+  beginCodeDeploy(): Promise<
+    RunningVersion & { readonly until: string; readonly freezeToken: string }
+  > {
     return this.serialized(async () => {
       const state = await this.store.load();
       this.requireNoPublishingPlan(state);
+      if (this.isFrozen(state)) {
+        throw new Refusal(
+          "BUSY",
+          `Another code deploy holds the freeze until ${new Date(state.codeDeploy?.until ?? 0).toISOString()}.`,
+        );
+      }
       await this.liveContent();
-      state.codeDeploy = { until: this.now() + CODE_DEPLOY_FREEZE_MS };
+      const freezeToken = randomToken(FREEZE_TOKEN_BYTES, "base64url");
+      const until = this.now() + CODE_DEPLOY_FREEZE_MS;
+      state.codeDeploy = { until, tokenHash: sha256Hex(freezeToken) };
       await this.store.save(state);
-      return { ...this.running, until: new Date(state.codeDeploy.until).toISOString() };
+      return { ...this.running, until: new Date(until).toISOString(), freezeToken };
     });
   }
 
-  endCodeDeploy(): Promise<{ ended: true }> {
+  endCodeDeploy(freezeToken: string): Promise<{ ended: true }> {
     return this.serialized(async () => {
       const state = await this.store.load();
+      if (state.codeDeploy === null) return { ended: true };
+      if (!tokenMatchesHash(freezeToken, state.codeDeploy.tokenHash ?? null)) {
+        throw new Refusal(
+          "FREEZE_TOKEN_INVALID",
+          "Only the deploy that began this freeze can end it; it ends by itself when its window closes.",
+        );
+      }
       state.codeDeploy = null;
       await this.store.save(state);
       return { ended: true };
     });
   }
 
+  private isFrozen(state: State): boolean {
+    return state.codeDeploy !== null && state.codeDeploy.until > this.now();
+  }
+
   private requireNoCodeDeploy(state: State): void {
-    const isFrozen = state.codeDeploy !== null && state.codeDeploy.until > this.now();
-    if (isFrozen)
+    if (this.isFrozen(state))
       throw new Refusal("BUSY", "The site's code is being updated. Try again in a few minutes.");
   }
 
@@ -393,9 +510,7 @@ export class SiteControl {
   }
 
   admitsGeneration(generation: number): Promise<boolean> {
-    return this.serialized(
-      async () => generation === (await this.store.load()).passkeyResets.length,
-    );
+    return this.unlocked(async () => generation === (await this.store.load()).passkeyResets.length);
   }
 
   // Publishing: an approved plan is "publishing" until Cloudflare shows it at 100% and a release is recorded.
@@ -406,6 +521,13 @@ export class SiteControl {
     const started = this.now();
     let live = await this.cloudflare.liveVersionId();
     if (live !== plan.versionId && live !== plan.baseVersionId) {
+      if (this.mayStillLand(plan)) {
+        throw new Refusal(
+          "LIVE_DRIFTED",
+          "The live site shows another version right after the approval. Check again in a few minutes.",
+          { planId: plan.id, liveVersionId: live },
+        );
+      }
       plan.status = "discarded";
       await this.store.save(state);
       throw new Refusal(
@@ -422,7 +544,7 @@ export class SiteControl {
         plan.versionId,
         `${plan.kind === "undo" ? "undo" : "publish"} plan ${plan.id}: ${plan.changes[0] ?? ""}`,
       );
-      live = await this.cloudflare.liveVersionId();
+      live = await this.confirmLive(plan.versionId);
     }
     if (live !== plan.versionId) {
       throw new Refusal(
@@ -439,6 +561,7 @@ export class SiteControl {
       planId: plan.id,
       restores: plan.restoresRelease,
       at: this.timestamp(),
+      ...(plan.contentSha256 === undefined ? {} : { contentSha256: plan.contentSha256 }),
     });
     plan.status = "published";
     plan.publishedAt = this.timestamp();
@@ -484,12 +607,13 @@ export class SiteControl {
   // released content unchanged, it becomes the current release; any other live version is drift.
   private async requireLiveIsRelease(state: State, index: number): Promise<number> {
     const live = await this.cloudflare.liveVersionId();
-    const expected = state.releases[index]?.versionId ?? null;
+    const release = state.releases[index];
+    const expected = release?.versionId ?? null;
     if (live === expected) return index;
     const files = await this.store.releaseFiles(index);
+    const releasedSha256 = release?.contentSha256 ?? sha256Hex(JSON.stringify(siteContent(files)));
     const runsReleasedContent =
-      live === this.running.versionId &&
-      JSON.stringify(siteContent(files)) === this.running.contentJson;
+      live === this.running.versionId && sha256Hex(this.running.contentJson) === releasedSha256;
     if (!runsReleasedContent) {
       throw new Refusal(
         "LIVE_DRIFTED",
@@ -508,6 +632,7 @@ export class SiteControl {
       planId: null,
       restores: state.releases[index]?.restores ?? index,
       at: this.timestamp(),
+      contentSha256: releasedSha256,
     });
     await this.store.save(state);
     return adopted;
@@ -559,6 +684,7 @@ export class SiteControl {
       publishedAt: null,
       uploadMs: this.now() - started,
       publishMs: null,
+      contentSha256: sha256Hex(contentJson),
     };
     state.plans[id] = plan;
     await this.store.save(state);
@@ -568,7 +694,7 @@ export class SiteControl {
   // MCP tools.
 
   readSite(path?: string): Promise<{ files: string[] } | { path: string; content: string }> {
-    return this.serialized(async () => {
+    return this.unlocked(async () => {
       const state = await this.store.load();
       const index = this.requireReady(state);
       this.requireNoPublishingPlan(state);
@@ -638,6 +764,12 @@ export class SiteControl {
       const state = await this.store.load();
       const plan = state.plans[planId];
       if (plan === undefined) throw new Refusal("PLAN_NOT_FOUND", `No plan ${planId}.`);
+      if (plan.status === "publishing" && this.mayStillLand(plan)) {
+        throw new Refusal(
+          "PLAN_NOT_PUBLISHABLE",
+          `The owner approved plan ${planId} and its publish may still land. Call plan_status to finish it.`,
+        );
+      }
       const isStuckAndNotLive =
         plan.status === "publishing" && (await this.cloudflare.liveVersionId()) !== plan.versionId;
       if (plan.status !== "planned" && !isStuckAndNotLive)
@@ -668,7 +800,7 @@ export class SiteControl {
   // Review page.
 
   review(planId: string): Promise<{ view: PlanView; edits: FileEdit[]; previewLink: string }> {
-    return this.serialized(async () => {
+    return this.unlocked(async () => {
       const state = await this.store.load();
       const plan = state.plans[planId];
       if (plan === undefined) throw new Refusal("PLAN_NOT_FOUND", "No such plan.");

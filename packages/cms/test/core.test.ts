@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { CODE_DEPLOY_FREEZE_MS } from "../src/config";
+import { CODE_DEPLOY_FREEZE_MS, DISCARD_PUBLISHING_AFTER_MS } from "../src/config";
 import { SiteControl } from "../src/core";
 import { Refusal } from "../src/refusal";
 import { SoftAuthenticator } from "../src/soft-authenticator";
@@ -248,14 +248,20 @@ test("reading the site never publishes, and points the AI at plan_status while a
   assert.ok("content" in read && read.content.includes("title: X"));
 });
 
-test("a plan stuck publishing can be dropped while nothing of it is live", async () => {
-  const harness = await setUpSite();
+test("a plan stuck publishing can be dropped while nothing of it is live, once its deploy can no longer land", async () => {
+  let clock = Date.now();
+  const harness = await setUpSite(() => clock);
   const plan = await harness.control.changePlan({
     changes: ["Add a lesson"],
     files: { [LESSON]: post("X") },
   });
   harness.cloudflare.failNextDeploy = "before-live";
   await approve(harness, plan.planId);
+  await assert.rejects(
+    harness.control.discardPlan(plan.planId),
+    refusedWith("PLAN_NOT_PUBLISHABLE"),
+  );
+  clock += DISCARD_PUBLISHING_AFTER_MS;
   assert.equal((await harness.control.discardPlan(plan.planId)).status, "discarded");
   assert.equal(harness.cloudflare.deploys.length, 1);
 });
@@ -335,7 +341,8 @@ test("a deploy whose response was lost is recorded without deploying again", asy
 });
 
 test("a retry does not overwrite a live site that changed after the approval", async () => {
-  const harness = await setUpSite();
+  let clock = Date.now();
+  const harness = await setUpSite(() => clock);
   const plan = await harness.control.changePlan({
     changes: ["Add a lesson"],
     files: { [LESSON]: post("X") },
@@ -343,6 +350,8 @@ test("a retry does not overwrite a live site that changed after the approval", a
   harness.cloudflare.failNextDeploy = "before-live";
   assert.equal((await approve(harness, plan.planId)).status, "publishing");
   harness.cloudflare.live = "emergency-fix-deployed-by-hand";
+  assert.equal((await harness.control.planStatus(plan.planId)).status, "publishing");
+  clock += DISCARD_PUBLISHING_AFTER_MS;
   const later = await harness.control.planStatus(plan.planId);
   assert.equal(later.status, "discarded");
   assert.match(later.publishError ?? "", /changed outside this tool/);
@@ -617,10 +626,10 @@ test("during a code deploy an approval is refused and nothing deploys; a freeze 
     changes: ["Add a lesson"],
     files: { [LESSON]: post("X") },
   });
-  await harness.control.beginCodeDeploy();
+  const { freezeToken } = await harness.control.beginCodeDeploy();
   await assert.rejects(approve(harness, plan.planId), refusedWith("BUSY"));
   assert.equal(harness.cloudflare.deploys.length, 1);
-  await harness.control.endCodeDeploy();
+  await harness.control.endCodeDeploy(freezeToken);
   assert.equal((await approve(harness, plan.planId)).status, "published");
 });
 

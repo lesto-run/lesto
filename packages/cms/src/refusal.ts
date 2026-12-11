@@ -27,6 +27,9 @@ export type RefusalCode =
   | "RESET_NOT_ALLOWED"
   | "CONSENT_UNKNOWN"
   | "BUSY"
+  | "FREEZE_TOKEN_INVALID"
+  | "RECOVERY_CODE_INVALID"
+  | "RATE_LIMITED"
   | "BAD_REQUEST";
 
 export class Refusal extends LestoError<RefusalCode> {

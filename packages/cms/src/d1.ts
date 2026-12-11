@@ -40,6 +40,21 @@ export async function readSettings(db: D1Database): Promise<Settings> {
   ) as Settings;
 }
 
+// Compare-and-set on one setting: the recovery code works once even if two requests carry it.
+export async function replaceSetting(
+  db: D1Database,
+  name: SettingName,
+  expected: string,
+  next: string,
+): Promise<boolean> {
+  await ensureSchema(db);
+  const result = await db
+    .prepare("UPDATE settings SET value = ?1 WHERE name = ?2 AND value = ?3")
+    .bind(next, name, expected)
+    .run();
+  return result.meta.changes === 1;
+}
+
 const ACQUIRE =
   "UPDATE lease SET holder = ?1, until = ?2 WHERE id = 1 AND (holder IS NULL OR until < ?3)";
 const RELEASE = "UPDATE lease SET holder = NULL, until = 0 WHERE id = 1 AND holder = ?1";

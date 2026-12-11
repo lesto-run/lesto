@@ -1,4 +1,4 @@
-import { MAX_VERSION_MESSAGE_CHARS } from "./config";
+import { CLOUDFLARE_CALL_TIMEOUT_MS, MAX_VERSION_MESSAGE_CHARS } from "./config";
 
 // The Worker's own built modules (dist/self-modules.txt), so each plan uploads this exact code with new content.
 export interface SelfCode {
@@ -27,13 +27,20 @@ export interface CloudflareApi {
   liveVersionId(): Promise<string | null>;
 }
 
+export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+
 export interface CloudflareConfig {
   readonly accountId: string;
   readonly apiToken: string;
   readonly workerName: string;
   readonly subdomain: string;
   readonly selfModulesText: string;
+  readonly fetch?: Fetch;
+  readonly timeoutMs?: number;
 }
+
+// Called through a wrapper: the Workers runtime throws "Illegal invocation" when its fetch is called off globalThis.
+const globalFetch: Fetch = (input, init) => fetch(input, init);
 
 export const CONTENT_MODULE = "content.txt";
 export const SELF_MODULES = "self-modules.txt";
@@ -63,7 +70,7 @@ export function parseSelfCode(text: string): SelfCode {
     return JSON.parse(text) as SelfCode;
   } catch {
     throw new Error(
-      `${SELF_MODULES} is not built: deploy with npm run deploy, which writes the Worker's own modules.`,
+      `${SELF_MODULES} is not built: deploy with bun run deploy, which writes the Worker's own modules.`,
     );
   }
 }
@@ -71,9 +78,13 @@ export function parseSelfCode(text: string): SelfCode {
 export function cloudflareApi(config: CloudflareConfig): CloudflareApi {
   const scriptUrl = `https://api.cloudflare.com/client/v4/accounts/${config.accountId}/workers/scripts/${config.workerName}`;
 
+  const send = config.fetch ?? globalFetch;
+  const timeoutMs = config.timeoutMs ?? CLOUDFLARE_CALL_TIMEOUT_MS;
+
   async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const response = await fetch(`${scriptUrl}${path}`, {
+    const response = await send(`${scriptUrl}${path}`, {
       ...init,
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { Authorization: `Bearer ${config.apiToken}`, ...init.headers },
     });
     const body = (await response.json()) as ApiEnvelope<T>;

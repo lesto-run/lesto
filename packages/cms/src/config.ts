@@ -20,3 +20,18 @@ export const MAX_FILE_BYTES = 200_000;
 export const MAX_VERSION_MESSAGE_CHARS = 100;
 export const PLAN_ID_BYTES = 16;
 export const RP_NAME = "Owner site";
+
+// Every Cloudflare call ends well inside the D1 lease, so a stalled call cannot outlive the lease that fences it.
+export const CLOUDFLARE_CALL_TIMEOUT_MS = 6_000;
+// The most Cloudflare calls one locked operation makes (approve: two live reads, deploy, confirm reads).
+export const MAX_CLOUDFLARE_CALLS_PER_OPERATION = 8;
+// Cloudflare's /deployments read can lag the deploy call by a moment.
+export const PUBLISH_CONFIRM_READS = 4;
+export const PUBLISH_CONFIRM_PAUSE_MS = 750;
+// An approved plan's deploy may still land after our call gave up; only after this long can it be dropped.
+export const DISCARD_PUBLISHING_AFTER_MS = 5 * 60_000;
+
+export const RECOVERY_ATTEMPTS_PER_WINDOW = 5;
+export const RECOVERY_WINDOW_MS = 60 * 60_000;
+export const RECOVERY_CODE_BYTES = 32;
+export const FREEZE_TOKEN_BYTES = 32;

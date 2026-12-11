@@ -11,10 +11,17 @@ import { OAUTH_USER_ID } from "./config";
 import type { FileEdits } from "./content";
 import { SiteControl } from "./core";
 import { isPreviewHost } from "./site/preview-gate";
-import { D1Site, readSettings, type Settings } from "./d1";
+import { D1Site, readSettings, replaceSetting, type Settings } from "./d1";
 import { gateRefusal, gateRequestOf, MCP_PATH } from "./gate";
 import { handleMcp } from "./mcp";
-import { addPasskeyPage, consentPage, errorPage, reviewPage, setupPage } from "./pages";
+import {
+  addPasskeyPage,
+  consentPage,
+  errorPage,
+  recoverPage,
+  reviewPage,
+  setupPage,
+} from "./pages";
 import { Refusal } from "./refusal";
 
 /** What a CMS Worker was deployed with: its site content and a copy of its own built modules. */
@@ -37,6 +44,8 @@ export interface CmsEnv {
 const AUTHORIZE_PATH = "/authorize";
 const PASSKEY_RESET_PATH = "/admin/passkeys/reset";
 const REVOKE_APPS_PATH = "/admin/apps/revoke";
+const RECOVER_PATH = "/recover";
+const RECOVER_API_PATH = "/api/recover";
 const OAUTH_SCOPE = "site";
 const MAX_BODY_BYTES = 1_000_000;
 const PLAN_ID = "([0-9a-f]{32})";
@@ -53,6 +62,7 @@ const CONTROL_PATH_PREFIXES = [
   "/review/",
   "/setup",
   "/passkeys/",
+  RECOVER_PATH,
 ];
 const PAGE_HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -69,6 +79,8 @@ const STATUS_FOR: Partial<Record<Refusal["code"], number>> = {
   NOT_SET_UP: 409,
   PLAN_PENDING: 409,
   BUSY: 503,
+  RATE_LIMITED: 429,
+  RECOVERY_CODE_INVALID: 403,
 };
 
 // One CMS Worker per script: the example entry calls createCmsWorker once with the bundle it was deployed with.
@@ -126,9 +138,9 @@ function workersDevHost(env: CmsEnv): string {
 
 function controlFor(env: CmsEnv, settings: Settings): SiteControl {
   if (!settings.PREVIEW_SECRET)
-    throw new Error("PREVIEW_SECRET is not set: run npm run secret -- PREVIEW_SECRET");
+    throw new Error("PREVIEW_SECRET is not set: run bun run secret -- PREVIEW_SECRET");
   if (!settings.CF_API_TOKEN)
-    throw new Error("CF_API_TOKEN is not set: run npm run secret -- CF_API_TOKEN");
+    throw new Error("CF_API_TOKEN is not set: run bun run secret -- CF_API_TOKEN");
   const d1 = new D1Site(env.DB);
   return new SiteControl({
     storage: d1.storage,
@@ -143,6 +155,10 @@ function controlFor(env: CmsEnv, settings: Settings): SiteControl {
     origin: env.SITE_ORIGIN,
     productionUrl: env.SITE_ORIGIN,
     previewSecret: settings.PREVIEW_SECRET,
+    recoveryCode: {
+      sha256: settings.SETUP_SECRET_SHA256,
+      replace: (expected, next) => replaceSetting(env.DB, "SETUP_SECRET_SHA256", expected, next),
+    },
     running: {
       versionId: env.CF_VERSION_METADATA.id,
       contentJson: configuration().bundle.contentText,
@@ -182,7 +198,11 @@ const ROUTES: readonly { method: string; pattern: RegExp; handler: Handler }[] =
   {
     method: "POST",
     pattern: /^\/admin\/code-deploy\/end$/,
-    handler: async (_request, control) => json(200, await control.endCodeDeploy()),
+    handler: async (request, control) =>
+      json(
+        200,
+        await control.endCodeDeploy(stringField(await readJson(request), "freezeToken") ?? ""),
+      ),
   },
   {
     method: "POST",
@@ -250,6 +270,11 @@ const ROUTES: readonly { method: string; pattern: RegExp; handler: Handler }[] =
         ),
       );
     },
+  },
+  {
+    method: "GET",
+    pattern: new RegExp(`^${RECOVER_PATH}$`),
+    handler: async () => new Response(recoverPage(), { headers: PAGE_HEADERS }),
   },
   {
     method: "GET",
@@ -325,8 +350,15 @@ async function controlRoutes(request: Request, env: CmsEnv): Promise<Response> {
 }
 
 async function mcp(request: Request, env: CmsEnv, grantGeneration: number): Promise<Response> {
-  const control = controlFor(env, await readSettings(env.DB));
-  if (!(await control.admitsGeneration(grantGeneration))) {
+  let control: SiteControl;
+  let admitted: boolean;
+  try {
+    control = controlFor(env, await readSettings(env.DB));
+    admitted = await control.admitsGeneration(grantGeneration);
+  } catch (error) {
+    return refusalResponse(error);
+  }
+  if (!admitted) {
     const resourceMetadata = `${env.SITE_ORIGIN}/.well-known/oauth-protected-resource${MCP_PATH}`;
     return new Response(
       JSON.stringify({
@@ -433,6 +465,25 @@ async function resetPasskeysAndDisconnectApps(request: Request, env: CmsEnv): Pr
   }
 }
 
+async function recoverAndDisconnectApps(request: Request, env: CmsEnv): Promise<Response> {
+  const settings = await readSettings(env.DB);
+  const refused = gateRefusalResponse(request, env, settings);
+  if (refused !== null) return refused;
+  let recovered: Awaited<ReturnType<SiteControl["recoverWithCode"]>>;
+  try {
+    const code = stringField(await readJson(request), "code") ?? "";
+    recovered = await controlFor(env, settings).recoverWithCode(code.trim());
+  } catch (error) {
+    return refusalResponse(error);
+  }
+  try {
+    return json(200, { ...recovered, revokedAppGrants: await revokeAllGrants(env) });
+  } catch (error) {
+    console.error(error);
+    return json(200, { ...recovered, revokedAppGrants: null });
+  }
+}
+
 async function disconnectApps(request: Request, env: CmsEnv): Promise<Response> {
   const refused = gateRefusalResponse(request, env, await readSettings(env.DB));
   if (refused !== null) return refused;
@@ -446,6 +497,8 @@ const defaultHandler = {
       return resetPasskeysAndDisconnectApps(request, env);
     if (request.method === "POST" && pathname === REVOKE_APPS_PATH)
       return disconnectApps(request, env);
+    if (request.method === "POST" && pathname === RECOVER_API_PATH)
+      return recoverAndDisconnectApps(request, env);
     const consentVerify = pathname.match(CONSENT_VERIFY);
     const isAuthorize = request.method === "GET" && pathname === AUTHORIZE_PATH;
     if (!isAuthorize && !(request.method === "POST" && consentVerify !== null))

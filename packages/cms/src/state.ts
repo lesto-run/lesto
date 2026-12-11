@@ -13,6 +13,8 @@ export interface Release {
   readonly planId: string | null;
   readonly restores: number | null;
   readonly at: string;
+  // SHA-256 of the content.txt bytes this release uploaded. Releases recorded before it was stored lack it.
+  readonly contentSha256?: string;
 }
 
 export type PlanKind = "change" | "undo";
@@ -35,6 +37,7 @@ export interface Plan {
   publishedAt: string | null;
   readonly uploadMs: number;
   publishMs: number | null;
+  readonly contentSha256?: string;
 }
 
 export interface PinnedCredential {
@@ -81,7 +84,8 @@ export interface State {
   addPasskeyGrants: AddPasskeyGrant[];
   passkeyResets: { readonly at: string; readonly window: number }[];
   usedConsentHandles: Record<string, number>;
-  codeDeploy: { readonly until: number } | null;
+  codeDeploy: { readonly until: number; readonly tokenHash?: string } | null;
+  recoveryAttempts: number[];
 }
 
 export function emptyState(): State {
@@ -96,6 +100,7 @@ export function emptyState(): State {
     passkeyResets: [],
     usedConsentHandles: {},
     codeDeploy: null,
+    recoveryAttempts: [],
   };
 }
 
