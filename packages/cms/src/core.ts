@@ -147,15 +147,34 @@ function nextStepFor(plan: Plan, reviewUrl: string): string {
 
 // Attempts are counted per client, so strangers cannot use up the owner's attempts; the table keeps the clients
 // that tried most recently.
-function recentAttempts(attempts: Record<string, number[]>, now: number): Record<string, number[]> {
-  const live = Object.entries(attempts)
-    .map(
-      ([client, times]) => [client, times.filter((at) => at > now - RECOVERY_WINDOW_MS)] as const,
-    )
+function recentAttempts(attempts: unknown, now: number): Record<string, number[]> {
+  const isTable = typeof attempts === "object" && attempts !== null && !Array.isArray(attempts);
+  const live = Object.entries(isTable ? attempts : {})
+    .map(([client, times]: [string, unknown]) => {
+      const list = Array.isArray(times) ? times.filter((at) => typeof at === "number") : [];
+      return [client, list.filter((at) => at > now - RECOVERY_WINDOW_MS)] as const;
+    })
     .filter(([, times]) => times.length > 0)
     .toSorted(([, a], [, b]) => (b.at(-1) ?? 0) - (a.at(-1) ?? 0))
     .slice(0, MAX_RECOVERY_CLIENTS);
   return Object.fromEntries(live);
+}
+
+// One IPv6 network (/64) is one client: a single host can hold a whole /64.
+const IPV6_NETWORK_GROUPS = 4;
+
+export function clientKey(address: string): string {
+  if (!address.includes(":")) return address;
+  const [head = "", tail = ""] = address.toLowerCase().split("::");
+  const left = head === "" ? [] : head.split(":");
+  const right = tail === "" ? [] : tail.split(":");
+  const groups = address.includes("::")
+    ? [...left, ...Array<string>(8 - left.length - right.length).fill("0"), ...right]
+    : left;
+  return `${groups
+    .slice(0, IPV6_NETWORK_GROUPS)
+    .map((group) => group.replace(/^0+(?=.)/, ""))
+    .join(":")}::/64`;
 }
 
 export class SiteControl {
@@ -371,7 +390,7 @@ export class SiteControl {
       const state = await this.store.load();
       const now = this.now();
       state.recoveryAttempts = recentAttempts(state.recoveryAttempts, now);
-      const attempts = state.recoveryAttempts[client] ?? [];
+      const attempts = state.recoveryAttempts[clientKey(client)] ?? [];
       if (attempts.length >= RECOVERY_ATTEMPTS_PER_WINDOW) {
         throw new Refusal(
           "RATE_LIMITED",
@@ -379,7 +398,7 @@ export class SiteControl {
           { retryAfterMs: (attempts[0] ?? now) + RECOVERY_WINDOW_MS - now },
         );
       }
-      state.recoveryAttempts[client] = [...attempts, now];
+      state.recoveryAttempts[clientKey(client)] = [...attempts, now];
       await this.store.save(state);
       const storedHash = this.recoveryCode.sha256;
       if (storedHash === null || !tokenMatchesHash(code, storedHash)) {

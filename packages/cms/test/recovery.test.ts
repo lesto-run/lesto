@@ -5,6 +5,7 @@ import { RECOVERY_ATTEMPTS_PER_WINDOW, RECOVERY_WINDOW_MS } from "../src/config"
 import { sha256Hex } from "../src/passkey";
 import { Refusal } from "../src/refusal";
 import { SoftAuthenticator } from "../src/soft-authenticator";
+import { clientKey } from "../src/core";
 import { approve, ORIGIN, post, RECOVERY_CODE, RP_ID, setUpSite } from "./fakes";
 
 function refusedWith(code: string) {
@@ -109,4 +110,31 @@ test("a recovery whose code was replaced in between is refused", async () => {
       refusedWith("RECOVERY_CODE_INVALID")(error) &&
       /just used/.test(String((error as Error).message)),
   );
+});
+
+test("addresses in one IPv6 /64 share one recovery budget", async () => {
+  assert.equal(clientKey("2001:db8:1:2::1"), clientKey("2001:0db8:0001:0002:ffff:0:0:9"));
+  assert.notEqual(clientKey("2001:db8:1:2::1"), clientKey("2001:db8:1:3::1"));
+  assert.equal(clientKey("203.0.113.7"), "203.0.113.7");
+  const harness = await setUpSite();
+  for (let attempt = 0; attempt < RECOVERY_ATTEMPTS_PER_WINDOW; attempt += 1) {
+    await assert.rejects(
+      harness.control.recoverWithCode("guess", `2001:db8:1:2::${attempt + 1}`),
+      refusedWith("RECOVERY_CODE_INVALID"),
+    );
+  }
+  await assert.rejects(
+    harness.control.recoverWithCode(RECOVERY_CODE, "2001:db8:1:2::99"),
+    refusedWith("RATE_LIMITED"),
+  );
+});
+
+test("a stored attempt list of an older shape does not break recovery", async () => {
+  const harness = await setUpSite();
+  const state = await harness.store.load();
+  await harness.store.save({
+    ...state,
+    recoveryAttempts: [1, 2, 3] as unknown as Record<string, number[]>,
+  });
+  assert.equal((await harness.control.recoverWithCode(RECOVERY_CODE, OWNER)).removed, 1);
 });
