@@ -591,6 +591,11 @@ const handler = {
   },
 } satisfies ExportedHandler<CmsEnv>;
 
+/** The site operations for this request, built like the MCP tools' own; for routes mounted around the CMS handler. */
+export async function siteControl(env: CmsEnv): Promise<SiteControl> {
+  return controlFor(env, await readSettings(env.DB));
+}
+
 /** The Worker entry: `export default createCmsWorker({ contentText, selfModulesText })` with both imported as text modules. */
 export function createCmsWorker(bundle: CmsBundle): ExportedHandler<CmsEnv> {
   configured = { bundle, site: createSite(bundle.contentText) };

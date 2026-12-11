@@ -53,6 +53,7 @@ const KEPT_BINDING_TYPES = [
   "d1",
   "kv_namespace",
   "version_metadata",
+  "ai",
 ];
 
 interface ApiEnvelope<T> {
