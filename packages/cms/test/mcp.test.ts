@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import Ajv from "../src/bundle-stubs/ajv";
-import { zodToJsonSchema } from "../src/bundle-stubs/zod-to-json-schema";
-import { object } from "../src/bundle-stubs/zod-v3";
+import Ajv from "../src/stub-ajv";
+import { zodToJsonSchema } from "../src/stub-zod-to-json-schema";
+import { object } from "../src/stub-zod-v3";
 import { handleMcp } from "../src/mcp";
 import { post, setUpSite } from "./fakes";
 

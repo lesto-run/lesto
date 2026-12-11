@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 const stub = (name: string): string =>
-  fileURLToPath(new URL(`./src/bundle-stubs/${name}.ts`, import.meta.url));
+  fileURLToPath(new URL(`./src/stub-${name}.ts`, import.meta.url));
 
 // PREVIEW package, like @lesto/ai: it declares no `test:cov`, so scripts/coverage-gate.ts skips it.
 // The tests run against the real SQL (node:sqlite stands in for D1) and a software passkey authenticator, and with the

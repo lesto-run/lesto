@@ -1,9 +1,8 @@
 {
   "name": "@lesto/cms",
-  "version": "0.0.0",
-  "description": "PREVIEW (not part of the supported v1 surface) \u2014 an agent-first CMS for site owners on one Cloudflare Worker: the owner's AI plans a change over MCP, the change becomes a private preview version, and nothing goes live until the owner approves with a pinned passkey. The Worker serves the site and is its own control plane (D1 state, OAuth for AI apps). Experimental, coverage-gate-exempt (declares no test:cov).",
+  "version": "0.3.0",
+  "description": "PREVIEW (not part of the supported v1 surface) \u2014 an agent-first CMS for site owners on one Cloudflare Worker: the owner's AI plans a change over MCP, the change becomes a private preview version, and nothing goes live until the owner approves with a pinned passkey. The Worker serves the site and is its own control plane (D1 state, OAuth for AI apps). Experimental; declares no test:cov, so the coverage gate skips it.",
   "type": "module",
-  "private": true,
   "sideEffects": false,
   "exports": {
     ".": {
@@ -18,9 +17,21 @@
       "types": "./src/cli.ts",
       "import": "./src/cli.ts"
     },
-    "./bundle-stubs/*": {
-      "types": "./src/bundle-stubs/*.ts",
-      "default": "./src/bundle-stubs/*.ts"
+    "./bundle-stubs/ajv": {
+      "types": "./src/stub-ajv.ts",
+      "default": "./src/stub-ajv.ts"
+    },
+    "./bundle-stubs/ajv-formats": {
+      "types": "./src/stub-ajv-formats.ts",
+      "default": "./src/stub-ajv-formats.ts"
+    },
+    "./bundle-stubs/zod-to-json-schema": {
+      "types": "./src/stub-zod-to-json-schema.ts",
+      "default": "./src/stub-zod-to-json-schema.ts"
+    },
+    "./bundle-stubs/zod-v3": {
+      "types": "./src/stub-zod-v3.ts",
+      "default": "./src/stub-zod-v3.ts"
     }
   },
   "scripts": {
@@ -42,12 +53,29 @@
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.4.2",
     "@lesto/errors": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@simplewebauthn/server": "14.2.0",
     "marked": "15.0.12",
-    "zod": "^4.0.0"
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261208.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "SECURITY.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lesto-run/lesto.git",
+    "directory": "packages/cms"
+  },
+  "homepage": "https://lesto.run",
+  "bugs": {
+    "url": "https://github.com/lesto-run/lesto/issues"
   }
 }

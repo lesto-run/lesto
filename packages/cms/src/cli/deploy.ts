@@ -9,12 +9,12 @@ import { selfCode } from "./self-copy";
 import { readStoredSettings } from "./settings";
 import { readWranglerConfig } from "./wrangler-config";
 
-const LEGACY_WORKER_SECRETS = [
+const LEGACY_WORKER_SECRETS = new Set([
   "CF_API_TOKEN",
   "SETUP_SECRET",
   "PREVIEW_SECRET",
   "PASSKEY_RESET_UNTIL",
-];
+]);
 const LEGACY_RAW_SETUP_SECRET_ROW = "SETUP_SECRET";
 // A per-Worker API token can only be made once the Worker exists, so the first deploy runs without it.
 export const FIRST_DEPLOY_SETTINGS: readonly SettingName[] = [
@@ -86,9 +86,7 @@ function legacyWorkerSecrets(deps: CliDeps, configPath: string, first: boolean):
     const listed = JSON.parse(
       deps.exec("npx", ["wrangler", "secret", "list", "--config", configPath]),
     ) as { name: string }[];
-    return listed
-      .map((secret) => secret.name)
-      .filter((name) => LEGACY_WORKER_SECRETS.includes(name));
+    return listed.map((secret) => secret.name).filter((name) => LEGACY_WORKER_SECRETS.has(name));
   } catch (error) {
     const workerMayNotExistYet = first;
     if (workerMayNotExistYet) return [];
