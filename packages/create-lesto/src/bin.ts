@@ -11,10 +11,17 @@ import type { CreateOptions, RunResult, ScaffoldIO } from "./index";
 //   --yes / -y     non-interactive: take every default, never prompt
 //   --no-install   write files but skip `bun install`
 //   --no-git       write files but skip `git init` + the initial commit
+//   --template X   the starter: app (default) or cms
 // The project name is the first non-flag argument (prompted for otherwise).
 const argv = process.argv.slice(2);
 const has = (...flags: string[]): boolean => flags.some((flag) => argv.includes(flag));
-const name = argv.find((arg) => !arg.startsWith("-"));
+const TEMPLATE_FLAG = "--template";
+const templateAt = argv.indexOf(TEMPLATE_FLAG);
+const templateValueAt = templateAt === -1 ? -1 : templateAt + 1;
+const template =
+  argv[templateValueAt] ??
+  argv.find((arg) => arg.startsWith(`${TEMPLATE_FLAG}=`))?.slice(TEMPLATE_FLAG.length + 1);
+const name = argv.find((arg, index) => !arg.startsWith("-") && index !== templateValueAt);
 
 const options: CreateOptions = {
   ...(name === undefined ? {} : { name }),
@@ -24,6 +31,7 @@ const options: CreateOptions = {
   // `--no-install` / `--no-git` flip the on-by-default behavior off.
   install: !has("--no-install"),
   git: !has("--no-git"),
+  ...(template === undefined ? {} : { template }),
 };
 
 const io: ScaffoldIO = {
@@ -65,9 +73,10 @@ const run = (command: string, args: readonly string[], cwd: string): Promise<Run
 try {
   const result = await create(options, { io, prompt, run });
 
+  const firstRun = result.template === "cms" ? 'bun run setup "Business Name"' : "bun run dev";
   const next = result.installed
-    ? `cd ${result.name} && bun run dev`
-    : `cd ${result.name} && bun install && bun run dev`;
+    ? `cd ${result.name} && ${firstRun}`
+    : `cd ${result.name} && bun install && ${firstRun}`;
 
   console.log(`\nDone. Next: ${next}`);
 } catch (error) {

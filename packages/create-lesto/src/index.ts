@@ -30,6 +30,25 @@ export type {
 export {
   agentsMd,
   claudeMd,
+  CMS_DEV_DEPS,
+  CMS_LESTO_PACKAGES,
+  cmsAgentsMd,
+  cmsClaudeMd,
+  cmsContentTxt,
+  cmsDeployScript,
+  cmsGitignore,
+  cmsModulesDts,
+  cmsPackageJson,
+  cmsReadme,
+  cmsSecretScript,
+  cmsSelfModulesTxt,
+  cmsSetupScript,
+  cmsSkillMd,
+  cmsTsconfig,
+  cmsWorker,
+  cmsWranglerConfig,
+  TEMPLATES,
+  toWorkerName,
   componentsJson,
   envClient,
   gitignore,
@@ -52,4 +71,4 @@ export {
   worker,
   wranglerConfig,
 } from "./templates";
-export type { LestoDepResolver, LestoPackage } from "./templates";
+export type { LestoDepResolver, LestoPackage, TemplateName } from "./templates";

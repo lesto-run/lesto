@@ -91,7 +91,10 @@ export const PREFRESH_DEPS = {
 } as const;
 
 /** Every `@lesto/*` package the scaffold pins — runtime ({@link LESTO_PACKAGES}) or dev ({@link LESTO_DEV_PACKAGES}). */
-export type LestoPackage = (typeof LESTO_PACKAGES)[number] | (typeof LESTO_DEV_PACKAGES)[number];
+export type LestoPackage =
+  | (typeof LESTO_PACKAGES)[number]
+  | (typeof LESTO_DEV_PACKAGES)[number]
+  | (typeof CMS_LESTO_PACKAGES)[number];
 
 /**
  * The Tailwind v4 train the scaffolded app pins (ADR 0037). It MUST match the
@@ -1317,5 +1320,391 @@ lesto deploy --cloudflare
   adds zero-token, header-based CSRF — cross-site state-changing requests are
   refused. Note a non-browser client (e.g. \`curl\`) sends no \`Sec-Fetch-Site\`, so
   it is refused too — pass \`Sec-Fetch-Site: same-origin\` when testing by hand.
+`;
+}
+
+/** The `@lesto/*` packages the `cms` template pins (through the same injected resolver as the app template). */
+export const CMS_LESTO_PACKAGES = ["@lesto/cms"] as const;
+
+/** The tools a `cms` project runs: the same versions `examples/cms` uses. */
+export const CMS_DEV_DEPS = {
+  "@cloudflare/workers-types": "5.20261208.1",
+  "@types/node": "^22.10.0",
+  typescript: "^5.7.0",
+  wrangler: "4.171.1",
+} as const;
+
+/** The scaffold templates `create-lesto --template <name>` offers. */
+export const TEMPLATES = ["app", "cms"] as const;
+export type TemplateName = (typeof TEMPLATES)[number];
+
+const WORKER_NAME_MAX = 54;
+
+/**
+ * A Cloudflare Worker name from a project name: lowercase letters, digits and dashes, short enough that a
+ * version preview host (`<8 hex>-<name>.<subdomain>.workers.dev`) stays inside one 63-character DNS label.
+ */
+export function toWorkerName(name: string): string {
+  const cleaned = name
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "")
+    .slice(0, WORKER_NAME_MAX)
+    .replace(/-+$/, "");
+  return cleaned === "" ? "site" : cleaned;
+}
+
+/** `package.json` for a `cms` project: `@lesto/cms` plus the operator scripts setup, deploy and secret. */
+export function cmsPackageJson(name: string, lestoDep: LestoDepResolver): string {
+  const manifest = {
+    name: toPackageName(name),
+    version: "0.0.0",
+    type: "module",
+    private: true,
+    license: "UNLICENSED",
+    scripts: {
+      setup: "bun scripts/setup.ts",
+      deploy: "bun scripts/deploy.ts",
+      secret: "bun scripts/secret.ts",
+      typecheck: "tsc --noEmit",
+    },
+    dependencies: Object.fromEntries(CMS_LESTO_PACKAGES.map((pkg) => [pkg, lestoDep(pkg)])),
+    devDependencies: { ...CMS_DEV_DEPS },
+  };
+  return `${JSON.stringify(manifest, null, 2)}\n`;
+}
+
+/** `tsconfig.json` for a `cms` project: the Worker and its Bun scripts, as strict as Lesto's own packages. */
+export function cmsTsconfig(): string {
+  const config = {
+    compilerOptions: {
+      target: "ES2023",
+      lib: ["ES2023"],
+      module: "ESNext",
+      moduleResolution: "Bundler",
+      verbatimModuleSyntax: true,
+      isolatedModules: true,
+      resolveJsonModule: true,
+      strict: true,
+      noUncheckedIndexedAccess: true,
+      exactOptionalPropertyTypes: true,
+      noEmit: true,
+      skipLibCheck: true,
+      types: ["node", "@cloudflare/workers-types"],
+    },
+    include: ["src", "scripts"],
+  };
+  return `${JSON.stringify(config, null, 2)}\n`;
+}
+
+/** `.gitignore` for a `cms` project. */
+export function cmsGitignore(): string {
+  return ["node_modules/", "dist/", ".wrangler/", ".dev.vars", ".env", ".DS_Store", ""].join("\n");
+}
+
+/** `AGENTS.md` for a `cms` project: what a coding agent must know before it touches the site's code. */
+export function cmsAgentsMd(name: string): string {
+  return `# ${name} — agent guide
+
+This project is one Cloudflare Worker built on \`@lesto/cms\` (PREVIEW). It serves a website and is its own control
+plane: the site owner's AI (Claude.ai, ChatGPT) plans content changes over MCP at \`/mcp\`, each change becomes a
+private preview version, and nothing goes live until the owner approves it with a pinned passkey.
+
+## Map
+
+- \`src/worker.ts\` — the Worker entry: \`createCmsWorker({ contentText, selfModulesText })\`.
+- \`src/content.txt\` — placeholder content for the first deploy. The live content is NOT in git: it lives in each
+  Worker version and in D1, and changes only through an owner-approved plan.
+- \`scripts/\` — the operator commands (\`bun run setup\`, \`bun run deploy\`, \`bun run secret\`), thin wrappers over
+  \`@lesto/cms/cli\`.
+- \`wrangler.jsonc\` — the Worker config. Setup writes the real account, D1, KV and workers.dev values into it.
+
+## Rules
+
+- Ship code with \`SETUP_SECRET=<recovery code> bun run deploy\`, never a plain \`wrangler deploy\`: each version must
+  carry the Worker's own modules and the live content, and the deploy freezes approvals while it runs.
+- Never put settings in Worker secrets. \`CF_API_TOKEN\`, \`SETUP_SECRET\`, \`PREVIEW_SECRET\` and
+  \`PASSKEY_RESET_UNTIL\` live in D1 (\`bun run secret -- NAME\`): a Worker secret change makes a new version, and
+  Cloudflare then offers to publish a plan the owner did not approve.
+- Never edit site content in code to get around the owner's approval. Content changes go through the owner's AI and
+  the passkey tap.
+- Owners change content, not design. Design is code in this project; change it here and ship it with deploy.
+
+## Commands
+
+\`\`\`sh
+bun run setup "Business Name"   # first install; rerun to finish a stopped setup
+bun run typecheck
+SETUP_SECRET=... bun run deploy  # ship code; the content stays as the owner approved it
+\`\`\`
+
+Docs: https://docs.lesto.run/llms.txt
+`;
+}
+
+/** `CLAUDE.md` for a `cms` project: points Claude Code at AGENTS.md. */
+export function cmsClaudeMd(name: string): string {
+  return `# ${name}
+
+Read [AGENTS.md](./AGENTS.md) first: it is the single source of truth for working in this project, for Claude Code
+and any other coding agent. The skill in \`.claude/skills/lesto\` covers the deploy and settings rules.
+`;
+}
+
+/** `.claude/skills/lesto/SKILL.md` for a `cms` project. */
+export function cmsSkillMd(): string {
+  return `---
+name: lesto
+description: Work on a Lesto CMS site (one Cloudflare Worker on @lesto/cms). Use before deploying code, changing settings or tokens, or touching site content or the passkey flow.
+---
+
+# Lesto CMS site
+
+- **Deploy code** with \`SETUP_SECRET=<recovery code> bun run deploy\`. Never run a plain \`wrangler deploy\` and never
+  \`wrangler versions deploy\`: the first ships a version without the live content, the second can publish an owner's
+  unapproved plan.
+- **Change a setting** with \`printf '%s' "$VALUE" | bun run secret -- NAME\`. Never \`wrangler secret put\`.
+- **Content** is the owner's: it changes through their AI and their passkey tap on the review page. Do not commit
+  content edits as a way around that.
+- **Lost passkey**: the owner opens \`/recover\` on the site with the recovery code.
+- **First install or a stopped install**: \`bun run setup "Business Name"\` (it never creates anything twice).
+`;
+}
+
+// ---- The `cms` template: a site whose owner changes it through their own AI (@lesto/cms, PREVIEW). ----
+// Each function returns the same text as the matching file in examples/cms (with the project name in place of
+// my-site); test/cms-template-drift.test.ts holds them equal.
+
+/** The Worker entry: the site and its own control plane. */
+export function cmsWorker(): string {
+  return `// The site Worker: it serves the site and is its own control plane. Both text modules ride inside every version:
+// content.txt is this version's site content, self-modules.txt is a copy of this Worker's own built code.
+import { createCmsWorker } from "@lesto/cms";
+
+import contentText from "./content.txt";
+import selfModulesText from "./self-modules.txt";
+
+export default createCmsWorker({ contentText, selfModulesText });
+`;
+}
+
+/** Lets TypeScript import the two text modules. */
+export function cmsModulesDts(): string {
+  return `declare module "*.txt" {
+  const text: string;
+  export default text;
+}
+`;
+}
+
+/** Placeholder content for the first deploy; setup replaces it. */
+export function cmsContentTxt(): string {
+  return `{"site":{"name":"New site","tagline":"This site is being set up.","seoTitle":"New site","seoDescription":"This site is being set up.","noindex":"true"},"posts":{}}
+`;
+}
+
+/** Placeholder for the Worker's own modules; deploy writes the real copy. */
+export function cmsSelfModulesTxt(): string {
+  return `NOT BUILT: bun run deploy writes the Worker's own modules into dist/self-modules.txt.
+`;
+}
+
+/** `bun run setup "Business Name"`. */
+export function cmsSetupScript(): string {
+  return `// bun run setup "Business Name": from your wrangler login to a live site and a passkey setup link.
+// Rerun it to finish a setup that stopped; it never creates anything twice.
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { nodeDeps, setup, SetupRefused } from "@lesto/cms/cli";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const args = process.argv.slice(2);
+
+try {
+  const result = await setup(nodeDeps(root), {
+    businessName: args.filter((arg) => !arg.startsWith("--")).join(" "),
+    allowAccountWideToken: args.includes("--account-wide-token"),
+  });
+  if (result.kind === "done") {
+    console.log(\`\\nThe site is live (hidden from search for now): \${result.origin}\`);
+    console.log(\`\\nOpen this link on the phone you will approve changes with, and make your passkey:\\n\${result.setupUrl}\`);
+    console.log(\`\\nRecovery code. Write it down; it is shown only once. It resets a lost passkey at \${result.origin}/recover:\\n\${result.recoveryCode}\`);
+    console.log(\`\\nThen add \${result.origin}/mcp to Claude.ai or ChatGPT as a custom connector.\`);
+  }
+} catch (error) {
+  if (!(error instanceof SetupRefused)) throw error;
+  console.error(error.message);
+  process.exit(1);
+}
+`;
+}
+
+/** `bun run deploy`. */
+export function cmsDeployScript(): string {
+  return `// bun run deploy: new code for a site that is set up, without changing what it says (SETUP_SECRET=<recovery code>).
+// bun run deploy -- --first: the first deploy of a new Worker (setup runs it for you).
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { deploy, nodeDeps } from "@lesto/cms/cli";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+await deploy(nodeDeps(root), {
+  first: process.argv.includes("--first"),
+  setupSecret: process.env.SETUP_SECRET ?? "",
+});
+`;
+}
+
+/** `bun run secret -- NAME`. */
+export function cmsSecretScript(): string {
+  return `// printf '%s' "$VALUE" | bun run secret -- <CF_API_TOKEN | SETUP_SECRET | PREVIEW_SECRET | PASSKEY_RESET_UNTIL>
+// Writes one setting to the site's D1. It makes no Worker version, so it is safe while a plan waits.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { nodeDeps, secretCommand } from "@lesto/cms/cli";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+await secretCommand(nodeDeps(root), process.argv.slice(2), readFileSync(0, "utf8"));
+`;
+}
+
+/** wrangler.jsonc with placeholders that setup fills in. */
+export function cmsWranglerConfig(name: string): string {
+  return `// One Worker per site: it serves the site and is its own control plane.
+// \`bun run setup "Business Name"\` fills in every <...> value and makes the first deploy.
+// Later deploys use \`bun run deploy\`, never a plain wrangler deploy: each version must carry the Worker's own modules
+// (self-modules.txt) and the live content (content.txt).
+// No Worker secrets: CF_API_TOKEN, SETUP_SECRET, PREVIEW_SECRET and PASSKEY_RESET_UNTIL live in D1 (bun run secret -- NAME).
+{
+	"name": "${name}",
+	"main": "src/worker.ts",
+	"compatibility_date": "2026-06-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"workers_dev": true,
+	"preview_urls": true,
+	"preserve_file_names": true,
+	"rules": [{ "type": "Text", "globs": ["**/*.txt"], "fallthrough": false }],
+	"alias": {
+		"ajv": "@lesto/cms/bundle-stubs/ajv",
+		"ajv-formats": "@lesto/cms/bundle-stubs/ajv-formats",
+		"zod-to-json-schema": "@lesto/cms/bundle-stubs/zod-to-json-schema",
+		"zod/v3": "@lesto/cms/bundle-stubs/zod-v3"
+	},
+	"d1_databases": [{ "binding": "DB", "database_name": "${name}", "database_id": "<D1 database id>" }],
+	"kv_namespaces": [{ "binding": "OAUTH_KV", "id": "<KV namespace id>" }],
+	"version_metadata": { "binding": "CF_VERSION_METADATA" },
+	"vars": {
+		"SITE_ORIGIN": "https://${name}.<workers.dev subdomain>.workers.dev",
+		"CF_ACCOUNT_ID": "<account id>",
+		"SITE_WORKER_NAME": "${name}",
+		"SITE_SUBDOMAIN": "<workers.dev subdomain>"
+	}
+}
+`;
+}
+
+/** README.md: the five install steps. */
+export function cmsReadme(name: string): string {
+  return `# ${name}
+
+A website its owner changes by asking their own AI (Claude.ai or ChatGPT). The AI plans a change, the owner checks a
+private preview on their phone, and nothing goes live until they tap Approve with their passkey (Face ID or Touch ID).
+
+It is one Cloudflare Worker in your own Cloudflare account. It serves the site, and it is its own control plane:
+it keeps its state in D1, connects AI apps with OAuth, and publishes each approved change as a new Worker version.
+Built on \`@lesto/cms\` (PREVIEW).
+
+## Before you start
+
+- A Cloudflare account on **Workers Paid** ($5/month). The site uses about 18 ms of CPU per request at p90; the Free
+  plan allows 10 ms.
+- [Bun](https://bun.sh) 1.3 or later.
+- A phone or laptop with a passkey (Face ID, Touch ID, Windows Hello or a security key).
+
+## Install: five steps
+
+1. Make the project:
+
+   \`\`\`sh
+   npm create lesto ${name} -- --template cms
+   cd ${name}
+   \`\`\`
+
+2. Log in to Cloudflare:
+
+   \`\`\`sh
+   npx wrangler login
+   \`\`\`
+
+   Use a login that has exactly one Cloudflare account. Setup refuses a login that sees more than one.
+
+3. Set up the site:
+
+   \`\`\`sh
+   bun run setup "Your Business Name"
+   \`\`\`
+
+   Setup creates a D1 database and a KV namespace, deploys the Worker, and puts a first version live. The site starts
+   hidden from search engines (\`noindex: true\`). Setup also asks for one API token (see "The API token" below).
+   It prints three things: the site address, a passkey setup link, and a recovery code. **Write the recovery code
+   down.** It is shown once.
+
+   If setup stops part way, run the same command again. It finishes what is left and never creates anything twice.
+   It never overwrites a Worker, D1 database or KV namespace that it did not create.
+
+4. Open the passkey setup link on the phone that will approve changes, and make your passkey.
+
+5. In Claude.ai or ChatGPT, add a custom connector with the address \`https://<your site>/mcp\`. Sign in with your
+   passkey when it asks. Then ask it to change your site.
+
+## What the owner can change
+
+- **Content, not design.** The owner's AI edits Markdown: \`content/site/site.md\` (name, tagline, SEO title and
+  description, \`noindex\`) and \`content/posts/<name>.md\` (title, summary, published date, body). The look of the site
+  is code; a developer changes it and ships it with \`bun run deploy\`.
+- **Every change waits for the owner.** The AI gets a review link, never a publish button. The owner opens the link,
+  checks the private preview, and taps Approve. The AI can also plan an undo of the last change, which the owner
+  approves the same way.
+
+## The API token
+
+The site needs one Cloudflare API token to publish the versions its owner approves. Setup prints a link that opens the
+token form with the permission filled in:
+
+1. Keep the **Workers Scripts** permission.
+2. Under its resources choose **Specified Workers**, pick this site's Worker, and give it the **Editor** role.
+3. Create the token and paste it into setup.
+
+A token scoped like this can change only this one Worker. Setup checks the token: it must be active and able to read
+this Worker's deployments (the first publish then proves it can deploy). If the token reaches every Worker in the
+account, setup says so and refuses it, unless you run \`bun run setup "Name" --account-wide-token\` to accept an
+account-wide token on purpose. If setup cannot tell the token's scope, it refuses the token.
+
+The token lives in the site's D1 database, not in a Worker secret and not on your computer. The Worker that serves
+the public site can read it. A bug in the site's code could therefore misuse it, and a per-Worker token keeps that to
+this one Worker.
+
+## Lost passkey
+
+Open \`https://<your site>/recover\` and enter the recovery code. It removes every passkey, drops any change that waits
+for approval, and disconnects every AI app. You get a new recovery code (the old one stops working) and a link to set
+up a new passkey. Each network gets 5 tries per hour.
+
+The recovery code is also the setup secret for the operator commands below.
+
+## Operator commands
+
+| Command | What it does |
+|---|---|
+| \`bun run setup "Name"\` | Creates and deploys the site (see above). |
+| \`SETUP_SECRET=<recovery code> bun run deploy\` | Ships new code. It freezes approvals during the deploy and carries the live content into the new version. Never use a plain \`wrangler deploy\`. |
+| \`printf '%s' "$VALUE" \\| bun run secret -- NAME\` | Changes one setting in D1: \`CF_API_TOKEN\`, \`SETUP_SECRET\`, \`PREVIEW_SECRET\` or \`PASSKEY_RESET_UNTIL\`. It makes no Worker version, so it is safe while a change waits for approval. |
+
+Settings live in D1, never in Worker secrets: a Worker secret change makes a new Worker version, and Cloudflare then
+offers to publish a change that the owner did not approve.
 `;
 }

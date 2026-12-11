@@ -65,6 +65,9 @@ That is a **substrate problem, not a prompting problem**. Our answer:
   then prosumers-with-agents. A Lovable-class *consumer* surface (hosted
   multi-tenant, web-based, untrusted-user code execution, billing/abuse) is the
   2027 revenue product, gated below — not a near-term build.
+  *(2026-12-11: `@lesto/cms` (PREVIEW) is the first owner-facing surface — a site the owner changes
+  by asking their own AI and approves with a passkey. It is self-installed into the owner's own
+  Cloudflare account from the CLI, so it is still not a hosted multi-tenant product.)*
 - **Not shipped** *(status as of 2026-07-10 — every fact below has a live source
   of truth elsewhere; do not trust this snapshot cold)*: Lesto is published and
   launch-ready; Studio runs local-first/BYO-model with the hosted tier explicitly

@@ -1,0 +1,1 @@
+NOT BUILT: bun run deploy writes the Worker's own modules into dist/self-modules.txt.

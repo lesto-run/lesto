@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+
+  "compilerOptions": {
+    "rootDir": ".",
+    // The CMS is a Cloudflare Worker (D1, KV, version metadata, ExportedHandler); the tests run on Node (node:sqlite, node:crypto).
+    "types": ["node", "@cloudflare/workers-types"]
+  },
+
+  "include": ["src", "test"]
+}

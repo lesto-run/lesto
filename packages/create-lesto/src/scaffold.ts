@@ -13,6 +13,22 @@ import { CreateLestoError } from "./errors";
 import {
   agentsMd,
   claudeMd,
+  cmsAgentsMd,
+  cmsClaudeMd,
+  cmsContentTxt,
+  cmsDeployScript,
+  cmsGitignore,
+  cmsModulesDts,
+  cmsPackageJson,
+  cmsReadme,
+  cmsSecretScript,
+  cmsSelfModulesTxt,
+  cmsSetupScript,
+  cmsSkillMd,
+  cmsTsconfig,
+  cmsWorker,
+  cmsWranglerConfig,
+  toWorkerName,
   skillMd,
   componentsJson,
   env,
@@ -31,7 +47,7 @@ import {
   worker,
   wranglerConfig,
 } from "./templates";
-import type { LestoDepResolver } from "./templates";
+import type { LestoDepResolver, TemplateName } from "./templates";
 
 /**
  * The two ways a scaffolded app pins its `@lesto/*` dependencies.
@@ -80,6 +96,32 @@ export interface ScaffoldOptions {
    * fake specifier without depending on the repo layout.
    */
   lestoDep?: LestoDepResolver;
+
+  /** Which starter to write: `app` (the default Lesto app) or `cms` (a site on `@lesto/cms`). */
+  template?: TemplateName;
+}
+
+type StarterFiles = ReadonlyArray<readonly [string, string]>;
+
+/** The `cms` starter: one Worker on `@lesto/cms` plus its operator scripts, the same files as `examples/cms`. */
+function cmsFiles(name: string, lestoDep: LestoDepResolver): StarterFiles {
+  return [
+    ["package.json", cmsPackageJson(name, lestoDep)],
+    ["wrangler.jsonc", cmsWranglerConfig(toWorkerName(name))],
+    ["tsconfig.json", cmsTsconfig()],
+    ["src/worker.ts", cmsWorker()],
+    ["src/modules.d.ts", cmsModulesDts()],
+    ["src/content.txt", cmsContentTxt()],
+    ["src/self-modules.txt", cmsSelfModulesTxt()],
+    ["scripts/setup.ts", cmsSetupScript()],
+    ["scripts/deploy.ts", cmsDeployScript()],
+    ["scripts/secret.ts", cmsSecretScript()],
+    [".gitignore", cmsGitignore()],
+    ["AGENTS.md", cmsAgentsMd(name)],
+    ["CLAUDE.md", cmsClaudeMd(name)],
+    [".claude/skills/lesto/SKILL.md", cmsSkillMd()],
+    ["README.md", cmsReadme(name)],
+  ];
 }
 
 /**
@@ -123,7 +165,7 @@ export async function scaffold(options: ScaffoldOptions, io: ScaffoldIO): Promis
   // project (ADR 0037 Phase 2): `npx shadcn add <name>` installs components into
   // `app/components/ui` via the `@/*` tsconfig path `components.json` resolves against
   // (`lesto add` delegation is the deferred TW8; today `lesto add` takes integrations only).
-  const files: ReadonlyArray<readonly [string, string]> = [
+  const appFiles: StarterFiles = [
     ["package.json", packageJson(name, lestoDep)],
     ["env.ts", env()],
     ["env.client.ts", envClient()],
@@ -144,6 +186,7 @@ export async function scaffold(options: ScaffoldOptions, io: ScaffoldIO): Promis
     [".claude/skills/lesto/SKILL.md", skillMd()],
     ["README.md", readme(name)],
   ];
+  const files = options.template === "cms" ? cmsFiles(name, lestoDep) : appFiles;
 
   const written: string[] = [];
 
