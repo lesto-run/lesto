@@ -68,4 +68,26 @@ describe("bin (e2e)", () => {
     expect(second.code).toBe(1);
     expect(second.stderr).toContain("CREATE_LESTO_TARGET_EXISTS");
   }, 30_000);
+  it("scaffolds the cms template with --template cms and points at setup", async () => {
+    const result = await runBin(
+      ["--template", "cms", "my-site", "--no-install", "--no-git"],
+      workspace,
+    );
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('bun run setup "Business Name"');
+    await expect(
+      access(join(workspace, "my-site", "scripts", "setup.ts")),
+    ).resolves.toBeUndefined();
+  });
+
+  it("refuses an unknown template with its code", async () => {
+    const result = await runBin(
+      ["my-site", "--template=blog", "--no-install", "--no-git"],
+      workspace,
+    );
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("CREATE_LESTO_UNKNOWN_TEMPLATE");
+  });
 });

@@ -18,6 +18,19 @@
 import { CreateLestoError } from "./errors";
 import { fileColonPin, publishedRangePin, scaffold } from "./scaffold";
 import type { ScaffoldIO } from "./scaffold";
+import { TEMPLATES, type TemplateName } from "./templates";
+
+function resolveTemplate(template: string | undefined): TemplateName {
+  const chosen = template ?? "app";
+  if (!(TEMPLATES as readonly string[]).includes(chosen)) {
+    throw new CreateLestoError(
+      "CREATE_LESTO_UNKNOWN_TEMPLATE",
+      `There is no "${chosen}" template. Choose one of: ${TEMPLATES.join(", ")}.`,
+      { template: chosen },
+    );
+  }
+  return chosen as TemplateName;
+}
 
 /** A `package`-name-safe project name: empty, separators, and `..` are refused. */
 const VALID_NAME = /^[a-zA-Z0-9._-]+$/;
@@ -83,6 +96,9 @@ export interface CreateOptions {
 
   /** `--no-git`: write the files but skip `git init` + the initial commit. */
   git: boolean;
+
+  /** `--template <name>`: `app` (default) or `cms`. */
+  template?: string;
 }
 
 /** What the flow did — for `bin.ts` to print and for tests to assert on. */
@@ -96,6 +112,8 @@ export interface CreateResult {
   installed: boolean;
 
   gitInitialized: boolean;
+
+  template: TemplateName;
 }
 
 /** The default project name when none is given and prompting is off. */
@@ -130,6 +148,7 @@ async function resolveName(options: CreateOptions, prompt: Prompter): Promise<st
 export async function create(options: CreateOptions, deps: CreateDeps): Promise<CreateResult> {
   const log = deps.log ?? ((message: string) => console.log(message));
 
+  const template = resolveTemplate(options.template);
   const name = await resolveName(options, deps.prompt);
   assertValidName(name);
 
@@ -138,7 +157,7 @@ export async function create(options: CreateOptions, deps: CreateDeps): Promise<
   log(`Creating ${name} in ${targetDir}`);
 
   const files = await scaffold(
-    { name, targetDir, lestoDep: options.local ? fileColonPin : publishedRangePin },
+    { name, targetDir, lestoDep: options.local ? fileColonPin : publishedRangePin, template },
     deps.io,
   );
 
@@ -147,7 +166,7 @@ export async function create(options: CreateOptions, deps: CreateDeps): Promise<
   const installed = await maybeInstall(options, deps, targetDir, log);
   const gitInitialized = await maybeGit(options, deps, targetDir, log);
 
-  return { name, targetDir, files, installed, gitInitialized };
+  return { name, targetDir, files, installed, gitInitialized, template };
 }
 
 /** Run `bun install`, unless opted out. Throws a coded error on a non-zero exit. */
