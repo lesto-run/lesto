@@ -93,7 +93,7 @@ test("setup never overwrites a Worker, D1 database or KV namespace it did not cr
 test("a rerun after a stopped setup finishes it and creates nothing twice", async () => {
   const account = new FakeAccount();
   account.answers = ["not-a-token", "still-not", "nope"];
-  await assert.rejects(setup(account.deps(), OPTIONS), refused(/No working API token/));
+  await assert.rejects(setup(account.deps(), OPTIONS), refused(/No working API token yet/));
   assert.deepEqual(account.created.length, 4);
   assert.equal(account.bootstraps.length, 0);
 
@@ -131,13 +131,21 @@ test("a rerun on a site whose owner pinned a passkey changes nothing", async () 
 test("an account-wide token is refused unless the developer accepts the wider scope", async () => {
   const account = new FakeAccount();
   account.answers = [WIDE_TOKEN, WIDE_TOKEN, WIDE_TOKEN];
-  await assert.rejects(setup(account.deps(), OPTIONS), refused(/No working API token/));
+  await assert.rejects(setup(account.deps(), OPTIONS), refused(/No working API token yet/));
   assert.ok(account.logs.some((line) => /every Worker in the account/.test(line)));
 
   const accepted = new FakeAccount();
   accepted.answers = [WIDE_TOKEN];
   await setup(accepted.deps(), { ...OPTIONS, allowAccountWideToken: true });
   assert.equal(accepted.settings().get("CF_API_TOKEN"), WIDE_TOKEN);
+});
+
+test("an empty answer stops setup at the token step, and the Worker is already deployed for the token to name", async () => {
+  const account = new FakeAccount();
+  account.answers = [""];
+  await assert.rejects(setup(account.deps(), OPTIONS), refused(/Worker my-site is deployed/));
+  assert.deepEqual(account.created.at(-1), "worker my-site");
+  assert.equal(account.answers.length, 0);
 });
 
 test("a token that cannot reach this Worker is refused with the reason", async () => {

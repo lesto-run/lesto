@@ -314,7 +314,8 @@ async function siteToken(
   }
   for (const line of tokenSteps(workerName)) deps.log(line);
   for (let attempt = 1; attempt <= TOKEN_ATTEMPTS; attempt += 1) {
-    const token = (await deps.prompt("API token: ")).trim();
+    const token = (await deps.prompt("API token (Enter alone to stop): ")).trim();
+    if (token === "") break;
     const check = await checkSiteToken(deps, token, accountId, workerName);
     if (check.ok && check.accountWide && !options.allowAccountWideToken) {
       deps.log(
@@ -334,7 +335,7 @@ async function siteToken(
     deps.log(check.reason);
   }
   throw new SetupRefused(
-    "No working API token after three tries. Run bun run setup again when you have one; it continues from here.",
+    `No working API token yet. Make one (the link above), then run bun run setup again; it continues from here. The Worker ${workerName} is deployed, so the token can name it.`,
   );
 }
 

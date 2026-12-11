@@ -29,6 +29,8 @@ export interface CliDeps {
 }
 
 export function nodeDeps(root: string): CliDeps {
+  // Piped input (`pbpaste | bun run setup ...`) is read once and answers the prompts line by line; EOF answers "".
+  let pipedLines: string[] | null = null;
   return {
     root,
     configPath: process.env.WRANGLER_CONFIG ?? join(root, "wrangler.jsonc"),
@@ -44,6 +46,11 @@ export function nodeDeps(root: string): CliDeps {
     writeText: (path, text) => writeFileSync(path, text),
     listDir: (path) => readdirSync(path),
     prompt: async (question) => {
+      if (process.stdin.isTTY !== true) {
+        pipedLines ??= readFileSync(0, "utf8").split(/\r?\n/);
+        process.stdout.write(`${question}\n`);
+        return pipedLines.shift() ?? "";
+      }
       const lines = createInterface({ input: process.stdin, output: process.stdout });
       try {
         return await lines.question(question);
