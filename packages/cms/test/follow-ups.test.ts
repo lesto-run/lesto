@@ -191,3 +191,20 @@ test("a freeze begun by code from before the freeze token can be ended, so an up
   assert.deepEqual(await harness.control.endCodeDeploy(""), { ended: true });
   assert.equal((await harness.store.load()).codeDeploy, null);
 });
+
+test("a publish retried long after the approval guards the drop window from that retry, not from the approval", async () => {
+  let clock = Date.now();
+  const harness = await setUpSite(() => clock);
+  const plan = await harness.control.changePlan({ changes: ["x"], files: { [LESSON]: post("X") } });
+  harness.cloudflare.failNextDeploy = "before-live";
+  await approve(harness, plan.planId);
+  clock += DISCARD_PUBLISHING_AFTER_MS + 60_000;
+  harness.cloudflare.failNextDeploy = "before-live";
+  assert.equal((await harness.control.planStatus(plan.planId)).status, "publishing");
+  await assert.rejects(
+    harness.control.discardPlan(plan.planId),
+    refusedWith("PLAN_NOT_PUBLISHABLE"),
+  );
+  clock += DISCARD_PUBLISHING_AFTER_MS;
+  assert.equal((await harness.control.discardPlan(plan.planId)).status, "discarded");
+});

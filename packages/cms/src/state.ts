@@ -38,6 +38,7 @@ export interface Plan {
   readonly uploadMs: number;
   publishMs: number | null;
   readonly contentSha256?: string;
+  deployAttemptedAt?: string;
 }
 
 export interface PinnedCredential {

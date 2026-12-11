@@ -221,9 +221,11 @@ export class SiteControl {
     return live;
   }
 
+  // Counted from the last deploy call: a retry long after the approval can still land late.
   private mayStillLand(plan: Plan): boolean {
-    const approvedAt = plan.approvedAt === null ? Number.NaN : Date.parse(plan.approvedAt);
-    return !(approvedAt + DISCARD_PUBLISHING_AFTER_MS <= this.now());
+    const lastSent = plan.deployAttemptedAt ?? plan.approvedAt;
+    const sentAt = lastSent === null ? Number.NaN : Date.parse(lastSent);
+    return !(sentAt + DISCARD_PUBLISHING_AFTER_MS <= this.now());
   }
 
   private serialized<T>(operation: () => Promise<T>): Promise<T> {
@@ -597,6 +599,8 @@ export class SiteControl {
       );
     }
     if (live !== plan.versionId) {
+      plan.deployAttemptedAt = this.timestamp();
+      await this.store.save(state);
       await this.cloudflare.deploy(
         plan.versionId,
         `${plan.kind === "undo" ? "undo" : "publish"} plan ${plan.id}: ${plan.changes[0] ?? ""}`,
