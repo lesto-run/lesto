@@ -405,9 +405,7 @@ export class SiteControl {
       if (storedHash === null || !tokenMatchesHash(code, storedHash)) {
         throw new Refusal("RECOVERY_CODE_INVALID", "That recovery code is not right.");
       }
-      const result = this.forgetPasskeys(state, 0);
-      const setupUrl = this.newSetupLink(state);
-      await this.store.save(state);
+      // The code rotates first: a request that read the old code before another used it changes nothing.
       const recoveryCode = randomToken(RECOVERY_CODE_BYTES, "base64url");
       if (!(await this.recoveryCode.replace(storedHash, sha256Hex(recoveryCode)))) {
         throw new Refusal(
@@ -415,6 +413,9 @@ export class SiteControl {
           "That recovery code was just used. Use the newest one.",
         );
       }
+      const result = this.forgetPasskeys(state, 0);
+      const setupUrl = this.newSetupLink(state);
+      await this.store.save(state);
       return { setupUrl, recoveryCode, ...result };
     });
   }

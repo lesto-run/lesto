@@ -5,8 +5,8 @@ import { RECOVERY_ATTEMPTS_PER_WINDOW, RECOVERY_WINDOW_MS } from "../src/config"
 import { sha256Hex } from "../src/passkey";
 import { Refusal } from "../src/refusal";
 import { SoftAuthenticator } from "../src/soft-authenticator";
-import { clientKey } from "../src/core";
-import { approve, ORIGIN, post, RECOVERY_CODE, RP_ID, setUpSite } from "./fakes";
+import { clientKey, SiteControl } from "../src/core";
+import { approve, NOT_LIVE, ORIGIN, post, RECOVERY_CODE, RP_ID, setUpSite } from "./fakes";
 
 function refusedWith(code: string) {
   return (error: unknown) => error instanceof Refusal && error.code === code;
@@ -137,4 +137,29 @@ test("a stored attempt list of an older shape does not break recovery", async ()
     recoveryAttempts: [1, 2, 3] as unknown as Record<string, number[]>,
   });
   assert.equal((await harness.control.recoverWithCode(RECOVERY_CODE, OWNER)).removed, 1);
+});
+
+test("a second recovery that read the old code before the first finished changes nothing", async () => {
+  const harness = await setUpSite();
+  const staleHash = harness.recoveryCode.sha256;
+  const first = await harness.control.recoverWithCode(RECOVERY_CODE, OWNER);
+  const raced = new SiteControl({
+    storage: harness.storage,
+    cloudflare: harness.cloudflare,
+    origin: ORIGIN,
+    productionUrl: "https://site.example.workers.dev",
+    previewSecret: "preview-secret-for-tests",
+    running: NOT_LIVE,
+    recoveryCode: {
+      sha256: staleHash,
+      replace: (expected, next) => harness.recoveryCode.replace(expected, next),
+    },
+  });
+  await assert.rejects(
+    raced.recoverWithCode(RECOVERY_CODE, OWNER),
+    refusedWith("RECOVERY_CODE_INVALID"),
+  );
+  assert.equal((await harness.store.load()).passkeyResets.length, 1);
+  const token = new URL(first.setupUrl).hash.slice(1);
+  assert.ok((await harness.control.setupOptions(token)).options.challenge.length > 10);
 });

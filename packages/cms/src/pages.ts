@@ -230,6 +230,8 @@ export function recoverPage(): string {
 </div>`;
   const script = `
 document.getElementById("recover").addEventListener("click", async () => {
+  const button = document.getElementById("recover");
+  button.disabled = true;
   setStatus("Checking the code…", "pending");
   try {
     const result = await postJson("/api/recover", { code: document.getElementById("code").value });
@@ -237,9 +239,9 @@ document.getElementById("recover").addEventListener("click", async () => {
     document.getElementById("new-code").textContent = result.recoveryCode;
     document.getElementById("setup-link").href = result.setupUrl;
     document.getElementById("next").hidden = false;
-    document.getElementById("recover").disabled = true;
     setStatus("Your passkeys were reset.", "reset");
   } catch (error) {
+    button.disabled = false;
     setStatus("Not reset: " + error.message, "refused");
   }
 });`;
