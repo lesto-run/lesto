@@ -12,11 +12,13 @@ function refusedWith(code: string) {
 }
 
 const LESSON = "content/posts/check-your-filter.md";
+const OWNER = "203.0.113.7";
+const STRANGER = "198.51.100.9";
 
 test("the recovery code alone resets every passkey, drops the waiting plan and disconnects AI apps", async () => {
   const harness = await setUpSite();
   const plan = await harness.control.changePlan({ changes: ["x"], files: { [LESSON]: post("X") } });
-  const recovered = await harness.control.recoverWithCode(RECOVERY_CODE);
+  const recovered = await harness.control.recoverWithCode(RECOVERY_CODE, OWNER);
   assert.deepEqual([recovered.removed, recovered.discardedPlans], [1, 1]);
   const state = await harness.store.load();
   assert.equal(state.credentials.length, 0);
@@ -39,49 +41,70 @@ test("the recovery code alone resets every passkey, drops the waiting plan and d
 
 test("a recovery code works once: it is replaced by the new code it returns", async () => {
   const harness = await setUpSite();
-  const { recoveryCode } = await harness.control.recoverWithCode(RECOVERY_CODE);
+  const { recoveryCode } = await harness.control.recoverWithCode(RECOVERY_CODE, OWNER);
   assert.notEqual(recoveryCode, RECOVERY_CODE);
   assert.equal(harness.recoveryCode.sha256, sha256Hex(recoveryCode));
   await assert.rejects(
-    harness.control.recoverWithCode(RECOVERY_CODE),
+    harness.control.recoverWithCode(RECOVERY_CODE, OWNER),
     refusedWith("RECOVERY_CODE_INVALID"),
   );
-  assert.ok((await harness.control.recoverWithCode(recoveryCode)).recoveryCode.length > 20);
+  assert.ok((await harness.control.recoverWithCode(recoveryCode, OWNER)).recoveryCode.length > 20);
 });
 
 test("a wrong recovery code changes nothing", async () => {
   const harness = await setUpSite();
   await assert.rejects(
-    harness.control.recoverWithCode(`${RECOVERY_CODE}x`),
+    harness.control.recoverWithCode(`${RECOVERY_CODE}x`, OWNER),
     refusedWith("RECOVERY_CODE_INVALID"),
   );
-  await assert.rejects(harness.control.recoverWithCode(""), refusedWith("RECOVERY_CODE_INVALID"));
+  await assert.rejects(
+    harness.control.recoverWithCode("", OWNER),
+    refusedWith("RECOVERY_CODE_INVALID"),
+  );
   const state = await harness.store.load();
   assert.equal(state.credentials.length, 1);
   assert.equal(state.passkeyResets.length, 0);
   assert.equal(harness.recoveryCode.sha256, sha256Hex(RECOVERY_CODE));
 });
 
-test("recovery attempts are rate-limited, and the right code is refused too until the window passes", async () => {
+test("guesses from other clients never use up the owner's recovery attempts", async () => {
+  const harness = await setUpSite();
+  for (let attempt = 0; attempt < RECOVERY_ATTEMPTS_PER_WINDOW; attempt += 1) {
+    await assert.rejects(
+      harness.control.recoverWithCode("guess", STRANGER),
+      refusedWith("RECOVERY_CODE_INVALID"),
+    );
+  }
+  await assert.rejects(
+    harness.control.recoverWithCode(RECOVERY_CODE, STRANGER),
+    refusedWith("RATE_LIMITED"),
+  );
+  assert.equal((await harness.control.recoverWithCode(RECOVERY_CODE, OWNER)).removed, 1);
+});
+
+test("one client's recovery attempts are rate-limited, and its right code is refused too until the window passes", async () => {
   let clock = Date.now();
   const harness = await setUpSite(() => clock);
   for (let attempt = 0; attempt < RECOVERY_ATTEMPTS_PER_WINDOW; attempt += 1) {
     await assert.rejects(
-      harness.control.recoverWithCode("guess"),
+      harness.control.recoverWithCode("guess", OWNER),
       refusedWith("RECOVERY_CODE_INVALID"),
     );
   }
-  await assert.rejects(harness.control.recoverWithCode(RECOVERY_CODE), refusedWith("RATE_LIMITED"));
+  await assert.rejects(
+    harness.control.recoverWithCode(RECOVERY_CODE, OWNER),
+    refusedWith("RATE_LIMITED"),
+  );
   assert.equal((await harness.store.load()).credentials.length, 1);
   clock += RECOVERY_WINDOW_MS;
-  assert.equal((await harness.control.recoverWithCode(RECOVERY_CODE)).removed, 1);
+  assert.equal((await harness.control.recoverWithCode(RECOVERY_CODE, OWNER)).removed, 1);
 });
 
 test("a recovery whose code was replaced in between is refused", async () => {
   const harness = await setUpSite();
   harness.recoveryCode.replace = async () => false;
   await assert.rejects(
-    harness.control.recoverWithCode(RECOVERY_CODE),
+    harness.control.recoverWithCode(RECOVERY_CODE, OWNER),
     (error: unknown) =>
       refusedWith("RECOVERY_CODE_INVALID")(error) &&
       /just used/.test(String((error as Error).message)),

@@ -85,7 +85,7 @@ export interface State {
   passkeyResets: { readonly at: string; readonly window: number }[];
   usedConsentHandles: Record<string, number>;
   codeDeploy: { readonly until: number; readonly tokenHash?: string } | null;
-  recoveryAttempts: number[];
+  recoveryAttempts: Record<string, number[]>;
 }
 
 export function emptyState(): State {
@@ -100,7 +100,7 @@ export function emptyState(): State {
     passkeyResets: [],
     usedConsentHandles: {},
     codeDeploy: null,
-    recoveryAttempts: [],
+    recoveryAttempts: {},
   };
 }
 

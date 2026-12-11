@@ -17,6 +17,7 @@ import {
   PLAN_ID_BYTES,
   PUBLISH_CONFIRM_PAUSE_MS,
   PUBLISH_CONFIRM_READS,
+  MAX_RECOVERY_CLIENTS,
   RECOVERY_ATTEMPTS_PER_WINDOW,
   RECOVERY_CODE_BYTES,
   RECOVERY_WINDOW_MS,
@@ -142,6 +143,19 @@ function nextStepFor(plan: Plan, reviewUrl: string): string {
     case "discarded":
       return "This plan was discarded. The live site did not change.";
   }
+}
+
+// Attempts are counted per client, so strangers cannot use up the owner's attempts; the table keeps the clients
+// that tried most recently.
+function recentAttempts(attempts: Record<string, number[]>, now: number): Record<string, number[]> {
+  const live = Object.entries(attempts)
+    .map(
+      ([client, times]) => [client, times.filter((at) => at > now - RECOVERY_WINDOW_MS)] as const,
+    )
+    .filter(([, times]) => times.length > 0)
+    .toSorted(([, a], [, b]) => (b.at(-1) ?? 0) - (a.at(-1) ?? 0))
+    .slice(0, MAX_RECOVERY_CLIENTS);
+  return Object.fromEntries(live);
 }
 
 export class SiteControl {
@@ -344,7 +358,10 @@ export class SiteControl {
 
   // The owner's own way back in after losing every passkey: the recovery code alone, from a page on the site.
   // It works once (a new code replaces it), is rate-limited, and disconnects every AI app through the generation.
-  recoverWithCode(code: string): Promise<{
+  recoverWithCode(
+    code: string,
+    client: string,
+  ): Promise<{
     setupUrl: string;
     recoveryCode: string;
     removed: number;
@@ -353,15 +370,16 @@ export class SiteControl {
     return this.serialized(async () => {
       const state = await this.store.load();
       const now = this.now();
-      state.recoveryAttempts = state.recoveryAttempts.filter((at) => at > now - RECOVERY_WINDOW_MS);
-      if (state.recoveryAttempts.length >= RECOVERY_ATTEMPTS_PER_WINDOW) {
+      state.recoveryAttempts = recentAttempts(state.recoveryAttempts, now);
+      const attempts = state.recoveryAttempts[client] ?? [];
+      if (attempts.length >= RECOVERY_ATTEMPTS_PER_WINDOW) {
         throw new Refusal(
           "RATE_LIMITED",
-          "Too many recovery attempts. Wait an hour and try again.",
-          { retryAfterMs: (state.recoveryAttempts[0] ?? now) + RECOVERY_WINDOW_MS - now },
+          "Too many recovery attempts from this network. Wait an hour and try again.",
+          { retryAfterMs: (attempts[0] ?? now) + RECOVERY_WINDOW_MS - now },
         );
       }
-      state.recoveryAttempts.push(now);
+      state.recoveryAttempts[client] = [...attempts, now];
       await this.store.save(state);
       const storedHash = this.recoveryCode.sha256;
       if (storedHash === null || !tokenMatchesHash(code, storedHash)) {

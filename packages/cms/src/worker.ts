@@ -472,7 +472,8 @@ async function recoverAndDisconnectApps(request: Request, env: CmsEnv): Promise<
   let recovered: Awaited<ReturnType<SiteControl["recoverWithCode"]>>;
   try {
     const code = stringField(await readJson(request), "code") ?? "";
-    recovered = await controlFor(env, settings).recoverWithCode(code.trim());
+    const client = request.headers.get("cf-connecting-ip") ?? "unknown";
+    recovered = await controlFor(env, settings).recoverWithCode(code.trim(), client);
   } catch (error) {
     return refusalResponse(error);
   }

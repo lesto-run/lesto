@@ -33,5 +33,6 @@ export const DISCARD_PUBLISHING_AFTER_MS = 5 * 60_000;
 
 export const RECOVERY_ATTEMPTS_PER_WINDOW = 5;
 export const RECOVERY_WINDOW_MS = 60 * 60_000;
+export const MAX_RECOVERY_CLIENTS = 200;
 export const RECOVERY_CODE_BYTES = 32;
 export const FREEZE_TOKEN_BYTES = 32;
