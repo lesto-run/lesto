@@ -12,6 +12,7 @@ import {
   CONSENT_HANDLE_TTL_MS,
   DISCARD_PUBLISHING_AFTER_MS,
   FREEZE_TOKEN_BYTES,
+  MAX_CONSENT_CHALLENGES_PER_CLIENT,
   MAX_LIVE_CONSENT_CHALLENGES,
   MAX_PASSKEY_RESET_WINDOW_MS,
   PLAN_ID_BYTES,
@@ -481,7 +482,10 @@ export class SiteControl {
   // OAuth consent: an AI client (Claude.ai, ChatGPT) connects only after the owner answers with a pinned passkey.
   // The OAuth library holds the consent itself (a single-use handle bound to the browser); this holds only the passkey challenge.
 
-  consentOptions(handle: string): Promise<{ options: PublicKeyCredentialRequestOptionsJSON }> {
+  consentOptions(
+    handle: string,
+    client: string,
+  ): Promise<{ options: PublicKeyCredentialRequestOptionsJSON }> {
     return this.serialized(async () => {
       const state = await this.store.load();
       const context = this.context();
@@ -493,15 +497,25 @@ export class SiteControl {
       }
       const options = await authenticationOptions(state, context);
       storeChallenge(state, context, options.challenge, "oauth-consent", { consentId: handle });
+      const key = clientKey(client);
+      state.challenges = state.challenges.map((stored) =>
+        stored.challenge === options.challenge ? { ...stored, client: key } : stored,
+      );
       const consentChallenges = state.challenges
         .filter((stored) => stored.purpose === "oauth-consent")
         .toSorted((a, b) => a.expiresAt - b.expiresAt);
-      const overflow = new Set(
-        consentChallenges.slice(
+      const fromThisClient = consentChallenges.filter((stored) => stored.client === key);
+      const overClient = new Set(
+        fromThisClient.slice(
           0,
-          Math.max(0, consentChallenges.length - MAX_LIVE_CONSENT_CHALLENGES),
+          Math.max(0, fromThisClient.length - MAX_CONSENT_CHALLENGES_PER_CLIENT),
         ),
       );
+      const kept = consentChallenges.filter((stored) => !overClient.has(stored));
+      const overflow = new Set([
+        ...overClient,
+        ...kept.slice(0, Math.max(0, kept.length - MAX_LIVE_CONSENT_CHALLENGES)),
+      ]);
       state.challenges = state.challenges.filter((stored) => !overflow.has(stored));
       await this.store.save(state);
       return { options };

@@ -242,8 +242,14 @@ const ROUTES: readonly { method: string; pattern: RegExp; handler: Handler }[] =
   {
     method: "POST",
     pattern: new RegExp(`^/api/oauth/${CONSENT_HANDLE}/options$`),
-    handler: async (_request, control, match) =>
-      json(200, await control.consentOptions(match[1] ?? "")),
+    handler: async (request, control, match) =>
+      json(
+        200,
+        await control.consentOptions(
+          match[1] ?? "",
+          request.headers.get("cf-connecting-ip") ?? "unknown",
+        ),
+      ),
   },
   {
     method: "GET",

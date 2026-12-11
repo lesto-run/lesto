@@ -64,6 +64,7 @@ export interface StoredChallenge {
   readonly versionId: string | null;
   readonly grantId: string | null;
   readonly consentId: string | null;
+  readonly client?: string;
   readonly expiresAt: number;
 }
 

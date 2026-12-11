@@ -3,7 +3,10 @@ export const SETUP_TOKEN_TTL_MS = 30 * 60_000;
 export const ADD_PASSKEY_GRANT_TTL_MS = 2 * 60_000;
 export const MAX_PASSKEY_RESET_WINDOW_MS = 60 * 60_000;
 export const PREVIEW_LINK_TTL_MS = 30 * 60_000;
-export const MAX_LIVE_CONSENT_CHALLENGES = 20;
+// Sign-in challenges are budgeted per client network, so one network's flood evicts only its own; the global cap
+// bounds the stored state.
+export const MAX_CONSENT_CHALLENGES_PER_CLIENT = 5;
+export const MAX_LIVE_CONSENT_CHALLENGES = 200;
 export const CONSENT_HANDLE_TTL_MS = 10 * 60_000;
 export const OAUTH_USER_ID = "site-owner";
 export const LOCK_LEASE_MS = 60_000;

@@ -47,3 +47,7 @@ networks cannot use up the owner's attempts. The code is 32 random bytes, so gue
 
 The operator route `/admin/passkeys/reset` also exists. It needs the recovery code as a bearer token and a
 `PASSKEY_RESET_UNTIL` setting less than one hour in the future, and each window works once.
+
+## AI app sign-in challenges
+
+The sign-in page's passkey challenge needs no login, so challenges are budgeted per client network (5 each, 200 in all). A flood from one network evicts only its own challenges; an owner's challenge is evicted only by more than 200 requests from distinct networks inside its 2-minute life.

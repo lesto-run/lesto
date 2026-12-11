@@ -501,7 +501,7 @@ test("a passkey reset needs a short window set with the Cloudflare login", async
     files: { [LESSON]: post("X") },
   });
   const signInHandle = "s".repeat(43);
-  const { options } = await harness.control.consentOptions(signInHandle);
+  const { options } = await harness.control.consentOptions(signInHandle, "203.0.113.7");
   const answerBeforeReset = harness.owner.assert({
     challenge: options.challenge,
     origin: ORIGIN,

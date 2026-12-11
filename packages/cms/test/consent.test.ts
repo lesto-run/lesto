@@ -17,7 +17,7 @@ async function answer(
   handle: string,
   authenticator: SoftAuthenticator = harness.owner,
 ) {
-  const { options } = await harness.control.consentOptions(handle);
+  const { options } = await harness.control.consentOptions(handle, "203.0.113.7");
   return authenticator.assert({ challenge: options.challenge, origin: ORIGIN, rpId: RP_ID });
 }
 
@@ -37,7 +37,10 @@ test("a sign-in handle passes the passkey check once, and a used one asks for no
     await harness.control.verifyConsentPasskey(HANDLE, await answer(harness, HANDLE)),
     { generation: 0 },
   );
-  await assert.rejects(harness.control.consentOptions(HANDLE), refusedWith("CONSENT_UNKNOWN"));
+  await assert.rejects(
+    harness.control.consentOptions(HANDLE, "203.0.113.7"),
+    refusedWith("CONSENT_UNKNOWN"),
+  );
 });
 
 test("a passkey that is not pinned cannot sign an AI app in", async () => {
@@ -60,10 +63,13 @@ test("an answer for one sign-in cannot finish another", async () => {
   );
 });
 
-test("a flood of sign-in challenges keeps only the newest ones, and the newest still works", async () => {
+test("a flood of sign-in challenges from many networks keeps only the newest ones, and the newest still works", async () => {
   const harness = await setUpSite();
   for (let n = 0; n < MAX_LIVE_CONSENT_CHALLENGES + 10; n += 1)
-    await harness.control.consentOptions(`flood-${String(n).padStart(37, "0")}`);
+    await harness.control.consentOptions(
+      `flood-${String(n).padStart(37, "0")}`,
+      `10.0.${n >> 8}.${n & 255}`,
+    );
   const owner = await answer(harness, HANDLE);
   const consentChallenges = (await harness.store.load()).challenges.filter(
     (stored) => stored.purpose === "oauth-consent",
@@ -82,4 +88,13 @@ test("a connection approved before a passkey reset is no longer admitted after i
   await harness.control.resetPasskeys(Date.now() + 10 * 60_000);
   assert.equal(await harness.control.admitsGeneration(generation), false);
   assert.equal(await harness.control.admitsGeneration(generation + 1), true);
+});
+
+test("a flood of sign-in requests from one network cannot evict the owner's challenge", async () => {
+  const harness = await setUpSite();
+  const { options } = await harness.control.consentOptions(HANDLE, "203.0.113.7");
+  for (let n = 0; n < 50; n += 1)
+    await harness.control.consentOptions(`flood-${String(n).padStart(37, "0")}`, "198.51.100.9");
+  const owner = harness.owner.assert({ challenge: options.challenge, origin: ORIGIN, rpId: RP_ID });
+  assert.deepEqual(await harness.control.verifyConsentPasskey(HANDLE, owner), { generation: 0 });
 });
