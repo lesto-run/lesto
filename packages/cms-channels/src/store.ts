@@ -158,21 +158,20 @@ export class ChannelStore {
     now: number,
   ): Promise<Redeemed> {
     const db = await this.ready();
+    const presented = await sha256Hex(code);
+    // Each attempt takes one of the code's tries in a single write before it is compared, so parallel guesses
+    // cannot all read the same "tries left" and be judged.
     const live = await db
-      .prepare("SELECT * FROM channel_pair_code WHERE id = 1 AND expires_at > ?1 AND failures < ?2")
+      .prepare(
+        "UPDATE channel_pair_code SET failures = failures + 1 WHERE id = 1 AND expires_at > ?1 AND failures < ?2 RETURNING code_sha256, generation, expires_at, failures",
+      )
       .bind(now, MAX_PAIR_CODE_FAILURES)
       .first<CodeRow>();
     if (live === null) return "no-live-code";
-    const presented = await sha256Hex(code);
-    if (presented !== live.code_sha256) {
-      await db.prepare("UPDATE channel_pair_code SET failures = failures + 1 WHERE id = 1").run();
-      return "wrong-code";
-    }
+    if (presented !== live.code_sha256) return "wrong-code";
     const claimed = await db
-      .prepare(
-        "DELETE FROM channel_pair_code WHERE id = 1 AND code_sha256 = ?1 AND failures < ?2 AND expires_at > ?3",
-      )
-      .bind(presented, MAX_PAIR_CODE_FAILURES, now)
+      .prepare("DELETE FROM channel_pair_code WHERE id = 1 AND code_sha256 = ?1")
+      .bind(presented)
       .run();
     if (claimed.meta.changes !== 1) return "no-live-code";
     await db
