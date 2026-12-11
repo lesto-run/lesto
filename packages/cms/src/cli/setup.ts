@@ -17,6 +17,7 @@ const WORKER_NAME = /^[a-z0-9][a-z0-9-]{0,53}$/;
 const SUBDOMAIN_NOT_REGISTERED = 10007;
 const SCRIPT_NOT_FOUND = 10007;
 const MISSING_WORKER_SUFFIX = "scope-probe-does-not-exist";
+const NO_ACCESS_STATUS = 403;
 const PREVIEW_SECRET_BYTES = 32;
 const TOKEN_ATTEMPTS = 3;
 const SITE_WAIT_MS = 90_000;
@@ -141,6 +142,11 @@ async function preflight(
     "GET",
     `${base}/workers/scripts/${config.name}/settings`,
   );
+  const workerIsMissing = settings.errors.some((error) => error.code === SCRIPT_NOT_FOUND);
+  if (!settings.success && !workerIsMissing)
+    throw new Error(
+      `Reading the Worker ${config.name} failed: ${reasons(settings)}. Run setup again.`,
+    );
   const workerExists = settings.success;
   const boundToOurDatabase = (settings.result?.bindings ?? []).some(
     (binding) => binding.type === "d1" && binding.id === d1.database_id,
@@ -303,6 +309,13 @@ export async function checkSiteToken(
     `/accounts/${accountId}/workers/scripts/${workerName}-${MISSING_WORKER_SUFFIX}/deployments`,
   );
   const accountWide = missingWorker.errors.some((error) => error.code === SCRIPT_NOT_FOUND);
+  const scoped = missingWorker.status === NO_ACCESS_STATUS;
+  if (!accountWide && !scoped)
+    return {
+      ok: false,
+      reason: `Could not tell whether this token is scoped to one Worker (${reasons(missingWorker)}). Try again.`,
+      accountWide: false,
+    };
   return { ok: true, reason: "", accountWide };
 }
 

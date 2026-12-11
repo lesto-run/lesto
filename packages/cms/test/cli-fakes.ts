@@ -65,6 +65,8 @@ export class FakeAccount {
   failStatementWith: string | null = null;
   siteAnswersBeforeDeploy = false;
   dirtyFiles: string[] = [];
+  settingsFailsWith500 = false;
+  scopeProbeFailsWith500 = false;
 
   database(id: string): DatabaseSync {
     const found = this.databases.get(id);
@@ -97,6 +99,8 @@ export class FakeAccount {
     const base = `/accounts/${ACCOUNT.id}`;
     const deployments = pathname.match(/\/workers\/scripts\/([^/]+)\/deployments$/);
     const isMissing = deployments !== null && !this.workers.has(deployments[1] ?? "");
+    if (method === "GET" && isMissing && this.scopeProbeFailsWith500)
+      return fail(500, 10013, "An unknown error has occurred");
     if (method === "GET" && isMissing && token === WIDE_TOKEN)
       return fail(404, 10007, "This Worker does not exist on your account.");
     if (method === "GET" && pathname === `${base}/workers/scripts`)
@@ -143,6 +147,8 @@ export class FakeAccount {
       return ok({ id });
     }
     const settings = url.pathname.match(/\/workers\/scripts\/([^/]+)\/settings$/);
+    if (settings !== null && this.settingsFailsWith500)
+      return fail(500, 10013, "An unknown error has occurred");
     if (settings !== null) {
       const worker = this.workers.get(settings[1] ?? "");
       return worker === undefined

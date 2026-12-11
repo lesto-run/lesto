@@ -1679,9 +1679,10 @@ token form with the permission filled in:
 2. Under its resources choose **Specified Workers**, pick this site's Worker, and give it the **Editor** role.
 3. Create the token and paste it into setup.
 
-A token scoped like this can change only this one Worker. Setup checks the token: it must be active and able to deploy
-this Worker. If the token can also list every Worker in the account, setup says so and refuses it, unless you run
-\`bun run setup "Name" --account-wide-token\` to accept an account-wide token on purpose.
+A token scoped like this can change only this one Worker. Setup checks the token: it must be active and able to read
+this Worker's deployments (the first publish then proves it can deploy). If the token reaches every Worker in the
+account, setup says so and refuses it, unless you run \`bun run setup "Name" --account-wide-token\` to accept an
+account-wide token on purpose. If setup cannot tell the token's scope, it refuses the token.
 
 The token lives in the site's D1 database, not in a Worker secret and not on your computer. The Worker that serves
 the public site can read it. A bug in the site's code could therefore misuse it, and a per-Worker token keeps that to

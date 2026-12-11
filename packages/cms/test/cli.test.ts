@@ -217,3 +217,20 @@ test("a setting with whitespace at either end is refused", () => {
     value: sha256Hex("abc"),
   });
 });
+
+test("a failed read of the Worker stops setup instead of reading as no Worker", async () => {
+  const account = new FakeAccount();
+  account.workers.set("my-site", { d1Id: "someone-elses", deployed: true });
+  account.settingsFailsWith500 = true;
+  await assert.rejects(setup(account.deps(), OPTIONS), /Reading the Worker my-site failed/);
+  assert.deepEqual(account.created, []);
+});
+
+test("a scope probe that fails is never read as a scoped token", async () => {
+  const account = new FakeAccount();
+  account.scopeProbeFailsWith500 = true;
+  account.answers = [SCOPED_TOKEN];
+  await assert.rejects(setup(account.deps(), OPTIONS), refused(/No working API token yet/));
+  assert.ok(account.logs.some((line) => /could not tell whether this token/i.test(line)));
+  assert.equal(account.settings().get("CF_API_TOKEN"), undefined);
+});

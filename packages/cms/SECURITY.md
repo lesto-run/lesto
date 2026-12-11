@@ -17,9 +17,10 @@ The AI never receives an approval token. It gets a review link and can only plan
 The site Worker holds one API token in its D1 database to upload and deploy its own versions.
 
 - **Scope it to this one Worker.** Cloudflare account-owned tokens can be limited to "Specified Workers" with the
-  Editor role (Cloudflare changelog, 2026-09-15). `bun run setup` asks for such a token, checks that it can deploy
-  this Worker, and refuses a token that can list every Worker in the account unless the developer passes
-  `--account-wide-token`.
+  Editor role (Cloudflare changelog, 2026-09-15). `bun run setup` asks for such a token, checks that it can read
+  this Worker's deployments, and refuses a token that reaches every Worker in the account unless the developer passes
+  `--account-wide-token`. The scope check asks about a Worker that does not exist: a per-Worker token gets 403, an
+  account-wide one gets 404 (measured 2026-12-11). Any other answer refuses the token.
 - **The public site's isolate can read it.** The Worker that renders public pages is the same Worker that holds the
   token. A bug in the site's code that let a visitor run code or read D1 would expose it. With a per-Worker token,
   that exposure is this Worker only; with an account-wide token, it is every Worker in the account.
