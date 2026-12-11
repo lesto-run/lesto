@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { MAX_LIVE_CONSENT_CHALLENGES } from "../src/config";
 import { Refusal } from "../src/refusal";
-import { SoftAuthenticator } from "./authenticator";
+import { SoftAuthenticator } from "../src/soft-authenticator";
 import { ORIGIN, RP_ID, setUpSite, type Harness } from "./fakes";
 
 const HANDLE = "h".repeat(43);

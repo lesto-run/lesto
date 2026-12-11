@@ -1,7 +1,7 @@
 import type { CloudflareApi, UploadedVersion } from "../src/cloudflare";
 import { SiteControl, type RunningVersion } from "../src/core";
 import { Store, type Storage } from "../src/state";
-import { SoftAuthenticator } from "./authenticator";
+import { SoftAuthenticator } from "../src/soft-authenticator";
 
 export const ORIGIN = "https://control.example.test";
 export const PREVIEW_SECRET = "preview-secret-for-tests";

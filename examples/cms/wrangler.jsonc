@@ -1,0 +1,24 @@
+// One Worker per site: it serves the site and is its own control plane.
+// Fill in the four <...> values, then deploy with `bun scripts/deploy.ts --first`.
+// Later deploys use `bun scripts/deploy.ts`, never `wrangler deploy`: each version must carry the Worker's own modules
+// (self-modules.txt) and the live content (content.txt).
+// No Worker secrets: CF_API_TOKEN, SETUP_SECRET, PREVIEW_SECRET and PASSKEY_RESET_UNTIL live in D1 (bun scripts/secret.ts NAME).
+{
+	"name": "my-site",
+	"main": "src/worker.ts",
+	"compatibility_date": "2026-06-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"workers_dev": true,
+	"preview_urls": true,
+	"preserve_file_names": true,
+	"rules": [{ "type": "Text", "globs": ["**/*.txt"], "fallthrough": false }],
+	"d1_databases": [{ "binding": "DB", "database_name": "my-site", "database_id": "<D1 database id>" }],
+	"kv_namespaces": [{ "binding": "OAUTH_KV", "id": "<KV namespace id>" }],
+	"version_metadata": { "binding": "CF_VERSION_METADATA" },
+	"vars": {
+		"SITE_ORIGIN": "https://my-site.<workers.dev subdomain>.workers.dev",
+		"CF_ACCOUNT_ID": "<account id>",
+		"SITE_WORKER_NAME": "my-site",
+		"SITE_SUBDOMAIN": "<workers.dev subdomain>"
+	}
+}

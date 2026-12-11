@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { CODE_DEPLOY_FREEZE_MS } from "../src/config";
 import { SiteControl } from "../src/core";
 import { Refusal } from "../src/refusal";
-import { SoftAuthenticator } from "./authenticator";
+import { SoftAuthenticator } from "../src/soft-authenticator";
 import {
   approve,
   FakeCloudflare,
