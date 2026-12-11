@@ -458,7 +458,12 @@ export class SiteControl {
     return this.serialized(async () => {
       const state = await this.store.load();
       if (state.codeDeploy === null) return { ended: true };
-      if (!tokenMatchesHash(freezeToken, state.codeDeploy.tokenHash ?? null)) {
+      // Code from before the freeze token began this freeze and could hand out no token (an upgrade deploy).
+      const beganWithoutToken = state.codeDeploy.tokenHash === undefined;
+      if (
+        !beganWithoutToken &&
+        !tokenMatchesHash(freezeToken, state.codeDeploy.tokenHash ?? null)
+      ) {
         throw new Refusal(
           "FREEZE_TOKEN_INVALID",
           "Only the deploy that began this freeze can end it; it ends by itself when its window closes.",

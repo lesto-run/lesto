@@ -183,3 +183,11 @@ test("reads that write nothing do not wait for the global lease", async () => {
     refusedWith("BUSY"),
   );
 });
+
+test("a freeze begun by code from before the freeze token can be ended, so an upgrade deploy finishes", async () => {
+  const harness = await setUpSite(Date.now, ON_LIVE);
+  const state = await harness.store.load();
+  await harness.store.save({ ...state, codeDeploy: { until: Date.now() + CODE_DEPLOY_FREEZE_MS } });
+  assert.deepEqual(await harness.control.endCodeDeploy(""), { ended: true });
+  assert.equal((await harness.store.load()).codeDeploy, null);
+});
