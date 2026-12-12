@@ -570,6 +570,7 @@ button{cursor:pointer}
 .mini-btn:hover{background:rgba(255,255,255,.1);color:var(--fg)}
 .mini-btn.danger:hover{background:var(--err-bg);color:#fca5a5}
 .palette-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:6px}
+.palette-grid[hidden]{display:none}
 .palette-card{padding:7px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);text-align:left;transition:all .12s;display:flex;flex-direction:column;gap:2px}
 .palette-card:hover{border-color:var(--accent);background:var(--accent-bg)}
 .palette-card strong{font-size:11.5px;color:var(--fg)}
@@ -603,9 +604,10 @@ button{cursor:pointer}
 .media-alt{font-size:11px;color:var(--fg-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Center Artboard Canvas */
-.canvas-wrap{position:relative;overflow:auto;background-color:var(--canvas);background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1px);background-size:20px 20px;display:flex;flex-direction:column;align-items:center;padding:24px;min-width:0;min-height:0}
+.canvas-wrap{position:relative;overflow:auto;background-color:var(--canvas);background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1px);background-size:20px 20px;display:flex;flex-direction:column;align-items:center;padding:20px 24px 16px;min-width:0;min-height:0}
 .plan-banner{width:100%;max-width:900px;margin-bottom:14px;padding:9px 12px;border-radius:9px;background:var(--accent-bg);border:1px solid rgba(99,102,241,.4);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
-.artboard-stage{display:flex;align-items:flex-start;justify-content:center;gap:28px;transform-origin:top center;transition:transform .16s ease}
+.artboard-sizer{position:relative;flex-shrink:0;margin:0 auto}
+.artboard-stage{position:absolute;top:0;left:0;display:flex;align-items:flex-start;gap:28px;transform-origin:top left;transition:transform .16s ease}
 .artboard{display:flex;flex-direction:column;background:#0a0b0e;border:1px solid var(--line-s);border-radius:14px;box-shadow:0 28px 80px rgba(0,0,0,.6);overflow:hidden;flex-shrink:0}
 .artboard-bar{height:34px;background:#16181f;border-bottom:1px solid var(--line);padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
 .dots{display:flex;gap:5px}
@@ -616,7 +618,7 @@ button{cursor:pointer}
 .artboard.desktop iframe{width:1440px;height:900px}
 .artboard.mobile{border-radius:26px;border:4px solid #262a34}
 .artboard.mobile iframe{width:390px;height:844px}
-.canvas-hint{position:sticky;bottom:8px;margin-top:16px;padding:5px 11px;border-radius:999px;background:rgba(20,22,27,.88);border:1px solid var(--line);font-size:11px;color:var(--muted);backdrop-filter:blur(8px)}
+.canvas-hint{margin-top:14px;flex-shrink:0;padding:5px 11px;border-radius:999px;background:rgba(20,22,27,.88);border:1px solid var(--line);font-size:11px;color:var(--muted);text-align:center}
 
 /* Right Inspector: Swatches, Tokens, WCAG Badges, Health */
 .surf-row{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
@@ -630,10 +632,12 @@ button{cursor:pointer}
 .kit-dots i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.2);display:block}
 .kit-name{font-size:11.5px;font-weight:600;color:var(--fg)}
 .kit-fonts{font-size:10px;color:var(--muted);font-family:var(--mono)}
-.color-card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.color-card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px}
 .color-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.color-swatch-wrap{display:flex;align-items:center;gap:6px}
-.color-native{width:24px;height:24px;padding:0;border:1px solid var(--line-s);border-radius:5px;background:transparent;cursor:pointer}
+.color-swatch-wrap{display:flex;align-items:center;gap:7px;min-width:0}
+.color-hex{font-family:var(--mono);font-size:10.5px;color:var(--fg-2);background:var(--elev);border:1px solid var(--line);padding:2px 6px;border-radius:4px;flex-shrink:0}
+.color-oklch{width:100%;font-family:var(--mono);font-size:11px}
+.color-native{width:24px;height:24px;padding:0;border:1px solid var(--line-s);border-radius:5px;background:transparent;cursor:pointer;flex-shrink:0}
 .color-sliders{display:grid;grid-template-columns:14px 1fr 34px;gap:4px 6px;align-items:center;font-family:var(--mono);font-size:10px;color:var(--muted)}
 .color-sliders input[type="range"]{width:100%;accent-color:var(--accent);height:4px;margin:0}
 .wcag-grid{display:flex;flex-direction:column;gap:5px}
@@ -643,8 +647,9 @@ button{cursor:pointer}
 .wcag-badge.fail{background:var(--err-bg);color:#fca5a5}
 .item-card{background:var(--elev);border:1px solid var(--line);border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .item-card-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);font-family:var(--mono)}
-.health-score{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
-.score-num{font-family:var(--mono);font-size:24px;font-weight:700;letter-spacing:-.02em}
+.health-score{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.score-num{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:baseline;gap:2px}
+.score-den{font-size:12px;font-weight:500;color:var(--muted)}
 .score-num.ok{color:var(--ok)}
 .score-num.warn{color:var(--warn)}
 .score-num.err{color:var(--err)}
@@ -676,18 +681,26 @@ button{cursor:pointer}
 /* Mobile Responsive Drawer Mode (<= 1024px, incl. 390px) */
 .mobile-nav{display:none}
 @media (max-width: 1024px){
-  .app{grid-template-rows:auto minmax(0,1fr) 44px}
-  .topbar{flex-wrap:wrap;padding:6px 8px;gap:6px;min-height:48px}
-  .tb-center{order:3;width:100%;justify-content:space-between;overflow-x:auto}
+  .app{grid-template-rows:auto minmax(0,1fr) 48px}
+  .topbar{flex-wrap:wrap;padding:7px 10px;gap:6px 8px;min-height:48px}
+  .tb-center{order:3;width:100%;justify-content:space-between;gap:6px}
+  .tb-right{gap:5px}
   .site-tag,.sync-pill{display:none}
   .workspace{grid-template-columns:minmax(0,1fr)}
   .rail{position:absolute;inset:0;z-index:15;border:0;display:none}
   .workspace[data-pane="left"] .rail.left{display:flex}
   .workspace[data-pane="right"] .rail.right{display:flex}
-  .canvas-wrap{padding:12px}
-  .mobile-nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-top:1px solid var(--line);padding:4px 8px;gap:6px}
-  .mobile-nav button{border:0;background:transparent;color:var(--muted);border-radius:7px;font-size:12px;font-weight:600}
+  .canvas-wrap{padding:12px 10px 10px}
+  .mobile-nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-top:1px solid var(--line);padding:5px 8px;gap:6px}
+  .mobile-nav button{border:0;background:transparent;color:var(--muted);border-radius:7px;font-size:12px;font-weight:600;min-height:36px}
   .mobile-nav button[aria-pressed="true"]{background:var(--elev);color:var(--fg)}
+}
+@media (max-width: 560px){
+  .tb-right #btn-reset,.zoom-group{display:none}
+  .tb-center{justify-content:center}
+  .seg{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+  .seg button{padding:5px 6px;font-size:11px}
+  .cta-primary{padding:0 10px;font-size:11.5px}
 }
 `;
 }
@@ -902,7 +915,7 @@ const state = {
   media: [],
   activeRoute: "/",
   selectedSection: 0,
-  viewport: "desktop",
+  viewport: typeof window !== "undefined" && window.innerWidth <= 768 ? "mobile" : "desktop",
   zoom: "fit",
   previewRev: 1,
   undoStack: [],
@@ -1124,20 +1137,31 @@ function previewSrcForRoute(route) {
   return "/api/studio/preview" + normalized + "?rev=" + state.previewRev;
 }
 
+function artboardDimensions() {
+  if (state.viewport === "desktop") return { w: 1442, h: 936 };
+  if (state.viewport === "mobile") return { w: 398, h: 886 };
+  return { w: 1442 + 398 + 28, h: 936 };
+}
+
 function computeFitScale() {
   const wrap = document.getElementById("canvas-viewport");
   if (!wrap) return 1;
-  const availW = Math.max(240, wrap.clientWidth - 48);
-  const availH = Math.max(320, wrap.clientHeight - 76);
-  const targetW = state.viewport === "desktop" ? 1444 : state.viewport === "mobile" ? 400 : 1444 + 400 + 28;
-  const targetH = state.viewport === "mobile" ? 890 : 940;
-  return Math.max(0.24, Math.min(1, availW / targetW, availH / targetH));
+  const availW = Math.max(220, wrap.clientWidth - 36);
+  const availH = Math.max(280, wrap.clientHeight - 72);
+  const dims = artboardDimensions();
+  return Math.max(0.22, Math.min(1, availW / dims.w, availH / dims.h));
 }
 
 function applyZoom() {
   const stage = document.getElementById("artboard-stage");
+  const sizer = document.getElementById("artboard-sizer");
   if (!stage) return;
   const scale = state.zoom === "fit" ? computeFitScale() : Number(state.zoom);
+  const dims = artboardDimensions();
+  if (sizer) {
+    sizer.style.width = Math.round(dims.w * scale) + "px";
+    sizer.style.height = Math.round(dims.h * scale) + "px";
+  }
   stage.style.transform = "scale(" + scale.toFixed(3) + ")";
 }
 
@@ -1782,6 +1806,11 @@ function renderBlockInspector() {
   root.appendChild(copyBox);
 
   // CTAs
+  const CTA_LABELS = {
+    primaryCta: "Primary button",
+    secondaryCta: "Secondary button",
+    cta: "Action button",
+  };
   const ctaKeys = sec.type === "hero" || sec.type === "cta-band"
     ? ["primaryCta", "secondaryCta"]
     : sec.type === "proof-band"
@@ -1795,9 +1824,10 @@ function renderBlockInspector() {
     ctaBox.innerHTML = '<div class="sec-title"><span>Actions (CTAs)</span></div>';
     ctaKeys.forEach((ck) => {
       const val = sec[ck];
+      const fieldTitle = CTA_LABELS[ck] || ck;
       const lbl = document.createElement("input");
       lbl.className = "input";
-      lbl.placeholder = ck + " label";
+      lbl.placeholder = fieldTitle;
       lbl.value = (val && val.label) || "";
       const href = document.createElement("input");
       href.className = "input";
@@ -1820,7 +1850,7 @@ function renderBlockInspector() {
       href.addEventListener("change", updateCta);
       const r = document.createElement("div");
       r.className = "row-2";
-      r.append(makeField(ck + " label", lbl), makeField("Href", href));
+      r.append(makeField(fieldTitle, lbl), makeField("Link URL", href));
       ctaBox.appendChild(r);
     });
     root.appendChild(ctaBox);
@@ -1941,7 +1971,8 @@ function renderBlockInspector() {
           item[k] = inp.value.trim();
           commit();
         });
-        card.appendChild(makeField(k, inp));
+        const prettyKey = k === "href" ? "Link URL" : k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+        card.appendChild(makeField(prettyKey, inp));
       });
       itemsBox.appendChild(card);
     });
@@ -2044,13 +2075,15 @@ function renderTokensPanel() {
       nameSpan.textContent = label;
       swWrap.append(nativePicker, nameSpan);
 
+      const hexPill = document.createElement("span");
+      hexPill.className = "color-hex";
+      hexPill.textContent = hex.toUpperCase();
+      head.append(swWrap, hexPill);
+
       const txt = document.createElement("input");
-      txt.className = "input";
-      txt.style.width = "146px";
-      txt.style.fontFamily = "var(--mono)";
-      txt.style.fontSize = "10.5px";
+      txt.className = "input color-oklch";
+      txt.setAttribute("aria-label", label + " OKLCH value");
       txt.value = rawVal;
-      head.append(swWrap, txt);
 
       const sliders = document.createElement("div");
       sliders.className = "color-sliders";
@@ -2089,8 +2122,10 @@ function renderTokensPanel() {
         sC.out.textContent = c.toFixed(2);
         sH.out.textContent = String(Math.round(h));
         const str = fmtOklch(l, c, h);
+        const nextHex = oklchToHex(l, c, h);
         txt.value = str;
-        nativePicker.value = oklchToHex(l, c, h);
+        nativePicker.value = nextHex;
+        hexPill.textContent = nextHex.toUpperCase();
         updateTokenColor(str);
       };
 
@@ -2103,7 +2138,7 @@ function renderTokensPanel() {
         if (txt.value.trim()) updateTokenColor(txt.value.trim());
       });
 
-      card.append(head, sliders);
+      card.append(head, txt, sliders);
       colorList.appendChild(card);
     });
   }
@@ -2215,11 +2250,23 @@ function renderWcagBadges() {
     wrap.innerHTML = '<div style="color:var(--muted);font-size:11.5px">Contrast ratios appear once theme tokens load.</div>';
     return;
   }
+  const PAIR_LABELS = {
+    "foreground on background": "Body text",
+    "primaryForeground on primary": "Primary button",
+    "accentForeground on accent": "Accent badge",
+    "mutedForeground on muted": "Muted caption",
+    "mutedForeground on background": "Muted text",
+    "cardForeground on card": "Card text",
+    "darkForeground on darkBackground": "Dark band text",
+    "darkMuted on darkBackground": "Dark band muted",
+  };
   checks.forEach((c) => {
     const row = document.createElement("div");
     row.className = "wcag-row";
     const name = document.createElement("span");
-    name.textContent = c.pair;
+    const pretty = PAIR_LABELS[c.pair] || (c.pair.charAt(0).toUpperCase() + c.pair.slice(1));
+    name.textContent = pretty;
+    name.title = c.pair;
     const badge = document.createElement("span");
     badge.className = "wcag-badge " + (c.pass ? "pass" : "fail");
     const ratio = Number(c.ratio).toFixed(1) + ":1";
@@ -2243,7 +2290,7 @@ function renderHealthPanel() {
   const tone = report.summary.errors > 0 ? "err" : report.score >= 85 ? "ok" : "warn";
 
   if (scoreEl) {
-    scoreEl.textContent = report.score + " / 100";
+    scoreEl.innerHTML = '<span>' + report.score + '</span><span class="score-den">/100</span>';
     scoreEl.className = "score-num " + tone;
   }
   if (summaryEl) {
@@ -2462,6 +2509,7 @@ function wireEvents() {
 
   // Viewport switcher
   document.querySelectorAll("[data-viewport]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-viewport") === state.viewport));
     btn.addEventListener("click", () => {
       state.viewport = btn.getAttribute("data-viewport") || "desktop";
       document.querySelectorAll("[data-viewport]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
@@ -2486,6 +2534,10 @@ function wireEvents() {
     setZoom(cur < 0.75 ? "0.75" : "1");
   });
   window.addEventListener("resize", () => { if (state.zoom === "fit") applyZoom(); });
+  const canvasWrap = document.getElementById("canvas-viewport");
+  if (canvasWrap && typeof ResizeObserver === "function") {
+    new ResizeObserver(() => { if (state.zoom === "fit") applyZoom(); }).observe(canvasWrap);
+  }
 
   // Undo / Redo / Reset
   document.getElementById("btn-undo")?.addEventListener("click", () => {
@@ -2719,8 +2771,8 @@ export function renderStudioAppPage(opts: {
         <span class="sync-dot"></span>
         <span id="sync-label">Synced with live</span>
       </div>
-      <button id="btn-undo" class="icon-btn" type="button" title="Undo (⌘Z)" disabled>↶</button>
-      <button id="btn-redo" class="icon-btn" type="button" title="Redo (⇧⌘Z)" disabled>↷</button>
+      <button id="btn-undo" class="icon-btn" type="button" title="Undo (⌘Z)" aria-label="Undo" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button id="btn-redo" class="icon-btn" type="button" title="Redo (⇧⌘Z)" aria-label="Redo" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
       <button id="btn-reset" class="icon-btn" type="button" title="Discard draft and sync with live">Reset</button>
       <button id="btn-stage" class="cta-primary" type="button">Stage Preview &amp; Approve</button>
     </div>
@@ -2767,7 +2819,7 @@ export function renderStudioAppPage(opts: {
         <div class="sec-title"><span>Upload Photo</span></div>
         <div class="field">
           <label for="media-alt-input">Alt text description</label>
-          <input id="media-alt-input" class="input" placeholder="Technician inspecting main panel">
+          <input id="media-alt-input" class="input" placeholder="Describe what is in the photo">
         </div>
         <div id="media-dropzone" class="dropzone">
           <div>Drop image here or click to upload</div>
@@ -2782,7 +2834,9 @@ export function renderStudioAppPage(opts: {
 
     <main id="canvas-viewport" class="canvas-wrap" aria-label="Visual artboard canvas">
       ${planBanner}
-      <div id="artboard-stage" class="artboard-stage"></div>
+      <div id="artboard-sizer" class="artboard-sizer">
+        <div id="artboard-stage" class="artboard-stage"></div>
+      </div>
       <div class="canvas-hint">Click any section to inspect · Double-click text on the artboard to edit inline</div>
     </main>
 
@@ -2820,7 +2874,7 @@ export function renderStudioAppPage(opts: {
             <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Site Health</div>
             <div id="health-summary" style="font-size:11.5px;color:var(--fg-2);margin-top:2px">0 errors · 0 warnings</div>
           </div>
-          <div id="health-score-num" class="score-num ok">100 / 100</div>
+          <div id="health-score-num" class="score-num ok"><span>100</span><span class="score-den">/100</span></div>
         </div>
         <div id="validation-error-box" hidden></div>
         <div class="sec-title"><span>Audit Findings</span></div>
