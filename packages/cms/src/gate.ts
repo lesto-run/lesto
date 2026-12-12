@@ -35,6 +35,14 @@ function isJson(contentType: string | null): boolean {
   return contentType?.split(";")[0]?.trim().toLowerCase() === JSON_TYPE;
 }
 
+function isMultipart(contentType: string | null): boolean {
+  return contentType?.split(";")[0]?.trim().toLowerCase() === "multipart/form-data";
+}
+
+function allowsMultipartUpload(pathname: string): boolean {
+  return pathname === "/api/studio/upload" || pathname.startsWith("/upload/");
+}
+
 export function gateRequestOf(request: Request): GateRequest {
   return {
     method: request.method,
@@ -55,8 +63,9 @@ export function gateRefusal(request: GateRequest, config: GateConfig): GateRefus
       message: `Requests must use Host ${allowedHost}.`,
     };
   }
-  const isPost = request.method === "POST";
-  if (isPost && !isJson(request.contentType)) {
+  const isPost = request.method === "POST" || request.method === "PUT";
+  const validUpload = allowsMultipartUpload(request.pathname) && isMultipart(request.contentType);
+  if (isPost && !isJson(request.contentType) && !validUpload) {
     return { status: 415, code: "JSON_REQUIRED", message: "POST bodies must be application/json." };
   }
   if (request.pathname.startsWith(ADMIN_PREFIX)) {
@@ -70,7 +79,8 @@ export function gateRefusal(request: GateRequest, config: GateConfig): GateRefus
     }
     return null;
   }
-  if (isPost && request.origin !== config.origin) {
+  const isMutation = isPost || request.method === "DELETE";
+  if (isMutation && request.origin !== config.origin) {
     return {
       status: 403,
       code: "ORIGIN_NOT_ALLOWED",

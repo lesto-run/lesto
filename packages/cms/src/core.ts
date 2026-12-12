@@ -589,6 +589,10 @@ export class SiteControl {
     return this.unlocked(async () => generation === (await this.store.load()).passkeyResets.length);
   }
 
+  currentGeneration(): Promise<number> {
+    return this.unlocked(async () => (await this.store.load()).passkeyResets.length);
+  }
+
   // Publishing: an approved plan is "publishing" until Cloudflare shows it at 100% and a release is recorded.
 
   private async completePublish(state: State): Promise<void> {
