@@ -1144,9 +1144,16 @@ export class MediaService {
         contentType =
           object.httpMetadata?.contentType ?? (format === "avif" ? "image/avif" : "image/webp");
       } else {
-        object = await this.bucket.get(`media/${hash}/orig`);
+        if (format === "avif") {
+          object = await this.bucket.get(`media/${hash}/${width}.webp`);
+        }
         if (object !== null) {
-          contentType = object.httpMetadata?.contentType ?? "application/octet-stream";
+          contentType = object.httpMetadata?.contentType ?? "image/webp";
+        } else {
+          object = await this.bucket.get(`media/${hash}/orig`);
+          if (object !== null) {
+            contentType = object.httpMetadata?.contentType ?? "application/octet-stream";
+          }
         }
       }
     } else {

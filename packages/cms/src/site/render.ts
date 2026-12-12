@@ -113,6 +113,7 @@ function buildCsp(opts: {
     "img-src 'self' https: data:",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
+    "connect-src 'self'",
     "base-uri 'none'",
     "form-action 'self'",
     opts.allowFrameAncestorSelf ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
@@ -286,7 +287,7 @@ export function createSite(contentText: string): Site {
       noindex: input.noindex,
     });
     const bodyAttrs = `data-header="${escapeHtml(input.theme.layout.headerStyle)}" data-footer="${escapeHtml(input.theme.layout.footerStyle)}" data-section-rule="${escapeHtml(input.theme.layout.sectionRule)}"`;
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${meta}${allPreloads}<style>${stylesheet.css}</style>${input.jsonLdBlocks.join("")}</head><body ${bodyAttrs}><a class="cms-skip" href="#main">Skip to main content</a>${input.headerHtml}<main id="main">${input.mainHtml}</main>${input.footerHtml}</body></html>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${meta}${allPreloads}<style>${stylesheet.css}</style>${input.jsonLdBlocks.join("")}</head><body ${bodyAttrs}><a class="cms-skip" href="#main">Skip to main content</a>${input.headerHtml}<main id="main">${input.mainHtml}</main>${input.footerHtml}</body></html>`;
     return minifyHtml(html);
   }
 
@@ -427,6 +428,13 @@ export function createSite(contentText: string): Site {
     });
   }
 
+  function renderFaviconSvg(): string {
+    const bg = compiledTheme?.palette.primary ?? "#1b1b1b";
+    const fg = compiledTheme?.palette.primaryForeground ?? "#ffffff";
+    const initial = (content.site.name ?? "L").trim().charAt(0).toUpperCase() || "L";
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${escapeHtml(bg)}"/><text x="32" y="43" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="700" fill="${escapeHtml(fg)}">${escapeHtml(initial)}</text></svg>`;
+  }
+
   function renderOgSvg(origin: string): string {
     const title = content.site.name ?? "Lesto Site";
     const description = content.site.tagline ?? content.site.seoDescription ?? "";
@@ -528,6 +536,17 @@ export function createSite(contentText: string): Site {
           headers: {
             "content-type": "text/plain; charset=utf-8",
             "cache-control": isPreview ? "no-store" : "public, max-age=3600",
+            "x-content-type-options": "nosniff",
+          },
+        });
+      }
+
+      if (url.pathname === "/favicon.svg" || url.pathname === "/favicon.ico") {
+        return new Response(renderFaviconSvg(), {
+          status: 200,
+          headers: {
+            "content-type": "image/svg+xml; charset=utf-8",
+            "cache-control": isPreview ? "no-store" : "public, max-age=86400",
             "x-content-type-options": "nosniff",
           },
         });

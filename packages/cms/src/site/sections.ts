@@ -288,7 +288,7 @@ export function renderFooter(ctx: RenderContext): string {
       const links = col.links
         .map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`)
         .join("");
-      return `<div class="cms-col"><h3>${escapeHtml(col.heading)}</h3><ul class="cms-list">${links}</ul></div>`;
+      return `<div class="cms-col"><h2 class="cms-footer-h">${escapeHtml(col.heading)}</h2><ul class="cms-list">${links}</ul></div>`;
     })
     .join("");
 
@@ -424,6 +424,9 @@ function renderServices(
       ? "(min-width:900px) 31vw, (min-width:640px) 47vw, 100vw"
       : "(min-width:640px) 47vw, 100vw";
 
+  const sectionUsesH1 = index === 0 && !ctx.h1Emitted;
+  const cardTag = sectionUsesH1 ? "h2" : "h3";
+  const cardHeadingCls = sectionUsesH1 ? ' class="cms-card-h"' : "";
   const cards = section.items
     .map((item, i) => {
       const mediaHtml =
@@ -447,7 +450,7 @@ function renderServices(
           ? ""
           : `<div style="margin-top:auto;padding-top:.5rem"><a class="cms-btn cms-btn--ghost" href="${escapeHtml(item.href)}">Explore ${escapeHtml(item.title)} →</a></div>`;
 
-      return `<article class="cms-card">${mediaHtml}${topMeta}<h3 data-cms-field="items[${i}].title">${escapeHtml(item.title)}</h3><p class="cms-muted" data-cms-field="items[${i}].summary">${escapeHtml(item.summary)}</p>${featuresHtml}${linkHtml}</article>`;
+      return `<article class="cms-card">${mediaHtml}${topMeta}<${cardTag}${cardHeadingCls} data-cms-field="items[${i}].title">${escapeHtml(item.title)}</${cardTag}><p class="cms-muted" data-cms-field="items[${i}].summary">${escapeHtml(item.summary)}</p>${featuresHtml}${linkHtml}</article>`;
     })
     .join("");
 
@@ -515,6 +518,9 @@ function renderValues(
   ctx: RenderContext,
 ): string {
   const variant = section.variant ?? "numbered";
+  const sectionUsesH1 = index === 0 && !ctx.h1Emitted;
+  const cardTag = sectionUsesH1 ? "h2" : "h3";
+  const cardHeadingCls = sectionUsesH1 ? ' class="cms-card-h"' : "";
   const itemsHtml = section.items
     .map((item, i) => {
       const num = item.number ?? String(i + 1).padStart(2, "0");
@@ -522,7 +528,7 @@ function renderValues(
         variant === "numbered" || item.number !== undefined
           ? `<span class="cms-accent">${escapeHtml(num)}</span>`
           : "";
-      return `<article class="cms-card">${numHtml}<h3 data-cms-field="items[${i}].title">${escapeHtml(item.title)}</h3><p class="cms-muted" data-cms-field="items[${i}].description">${escapeHtml(item.description)}</p></article>`;
+      return `<article class="cms-card">${numHtml}<${cardTag}${cardHeadingCls} data-cms-field="items[${i}].title">${escapeHtml(item.title)}</${cardTag}><p class="cms-muted" data-cms-field="items[${i}].description">${escapeHtml(item.description)}</p></article>`;
     })
     .join("");
 
@@ -678,11 +684,14 @@ function renderContact(
   <div><button class="cms-btn cms-btn--primary" type="submit">${escapeHtml(section.submitLabel ?? "Send message")}</button></div>
 </form>`;
 
+  const contactUsesH1 = index === 0 && !ctx.h1Emitted;
+  const infoTag = contactUsesH1 ? "h2" : "h3";
+  const infoHeadingCls = contactUsesH1 ? ' class="cms-card-h"' : "";
   const infoCards: string[] = [];
   if (business !== undefined) {
     const telHref = `tel:${business.phone.replace(/[^\d+]/g, "")}`;
     infoCards.push(
-      `<div class="cms-card"><h3>Direct contact</h3><p><a class="cms-accent" href="${escapeHtml(telHref)}">${escapeHtml(business.phone)}</a></p><p><a href="mailto:${escapeHtml(business.email)}">${escapeHtml(business.email)}</a></p><p class="cms-muted">${escapeHtml(business.address.street)}, ${escapeHtml(business.address.city)}, ${escapeHtml(business.address.region)} ${escapeHtml(business.address.postalCode)}</p></div>`,
+      `<div class="cms-card"><${infoTag}${infoHeadingCls}>Direct contact</${infoTag}><p><a class="cms-accent" href="${escapeHtml(telHref)}">${escapeHtml(business.phone)}</a></p><p><a href="mailto:${escapeHtml(business.email)}">${escapeHtml(business.email)}</a></p><p class="cms-muted">${escapeHtml(business.address.street)}, ${escapeHtml(business.address.city)}, ${escapeHtml(business.address.region)} ${escapeHtml(business.address.postalCode)}</p></div>`,
     );
 
     if (section.showHours !== false && business.hours.length > 0) {
@@ -693,13 +702,13 @@ function renderContact(
         )
         .join("");
       infoCards.push(
-        `<div class="cms-card"><h3>Hours</h3><ul class="cms-list">${hoursList}</ul></div>`,
+        `<div class="cms-card"><${infoTag}${infoHeadingCls}>Hours</${infoTag}><ul class="cms-list">${hoursList}</ul></div>`,
       );
     }
 
     if (section.showServiceAreas !== false && business.serviceAreas.length > 0) {
       infoCards.push(
-        `<div class="cms-card"><h3>Service areas</h3><div class="cms-row">${business.serviceAreas.map((area) => `<span class="cms-badge">${escapeHtml(area)}</span>`).join("")}</div></div>`,
+        `<div class="cms-card"><${infoTag}${infoHeadingCls}>Service areas</${infoTag}><div class="cms-row">${business.serviceAreas.map((area) => `<span class="cms-badge">${escapeHtml(area)}</span>`).join("")}</div></div>`,
       );
     }
 
@@ -714,7 +723,7 @@ function renderContact(
         );
       } else {
         infoCards.push(
-          `<div id="contact-map" class="cms-map-facade"><p class="cms-eyebrow">Location map</p><h3>${escapeHtml(addressLabel)}</h3><p class="cms-muted cms-sm">Map loads only when you ask — keeping this page fast and tracker-free.</p><a class="cms-btn cms-btn--primary" href="${escapeHtml(ctx.pathname)}?map=1#contact-map">Load interactive map</a></div>`,
+          `<div id="contact-map" class="cms-map-facade"><p class="cms-eyebrow">Location map</p><${infoTag}${infoHeadingCls}>${escapeHtml(addressLabel)}</${infoTag}><p class="cms-muted cms-sm">Map loads only when you ask — keeping this page fast and tracker-free.</p><a class="cms-btn cms-btn--primary" href="${escapeHtml(ctx.pathname)}?map=1#contact-map">Load interactive map</a></div>`,
         );
       }
     }

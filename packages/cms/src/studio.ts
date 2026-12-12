@@ -1736,14 +1736,24 @@ function renderBlockInspector() {
   const addText = (key, label, multiline, optional) => {
     const el = document.createElement(multiline ? "textarea" : "input");
     el.className = multiline ? "textarea" : "input";
+    el.dataset.fieldKey = key;
     el.value = typeof sec[key] === "string" ? sec[key] : "";
-    el.addEventListener("change", () => {
+    const applyValue = () => {
       const val = el.value.trim();
       if (val === "" && optional) {
         delete sec[key];
       } else if (val !== "") {
         sec[key] = val;
       }
+    };
+    el.addEventListener("input", () => {
+      applyValue();
+      const file = routeToFile(state.activeRoute);
+      state.files[file] = JSON.stringify(page, null, 2) + "\\n";
+      scheduleSave(false);
+    });
+    el.addEventListener("change", () => {
+      applyValue();
       commit();
     });
     copyBox.appendChild(makeField(label, el));

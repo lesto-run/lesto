@@ -9,7 +9,6 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "n
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
 
 import {
@@ -37,16 +36,57 @@ import {
 
 import { loadStarter, type StarterId } from "../starters/load";
 
-// --- Local SQLite stand-in for Cloudflare D1 ---
+// --- Local SQLite stand-in for Cloudflare D1 (works under both Bun 1.3.5 and Node >= 22) ---
 
 type SqlValue = string | number | null;
 
+interface SyncPrepared {
+  get(...values: SqlValue[]): unknown;
+  all(...values: SqlValue[]): unknown[];
+  run(...values: SqlValue[]): { changes?: number | bigint };
+}
+
+interface SyncSqliteDb {
+  prepare(sql: string): SyncPrepared;
+}
+
+async function openMemorySqlite(): Promise<SyncSqliteDb> {
+  if ("Bun" in globalThis) {
+    const modName = "bun:sqlite";
+    const mod = (await import(/* @vite-ignore */ modName)) as {
+      Database: new (path: string) => {
+        query(sql: string): {
+          get(...values: SqlValue[]): unknown;
+          all(...values: SqlValue[]): unknown[];
+          run(...values: SqlValue[]): { changes?: number };
+        };
+      };
+    };
+    const db = new mod.Database(":memory:");
+    return {
+      prepare(sql: string): SyncPrepared {
+        const stmt = db.query(sql);
+        return {
+          get: (...values) => stmt.get(...values),
+          all: (...values) => stmt.all(...values),
+          run: (...values) => stmt.run(...values),
+        };
+      },
+    };
+  }
+  const modName = "node:sqlite";
+  const mod = (await import(/* @vite-ignore */ modName)) as {
+    DatabaseSync: new (path: string) => SyncSqliteDb;
+  };
+  return new mod.DatabaseSync(":memory:");
+}
+
 class LocalD1Statement {
-  private readonly db: DatabaseSync;
+  private readonly db: SyncSqliteDb;
   private readonly sql: string;
   private values: SqlValue[] = [];
 
-  constructor(db: DatabaseSync, sql: string) {
+  constructor(db: SyncSqliteDb, sql: string) {
     this.db = db;
     this.sql = sql;
   }
@@ -58,7 +98,7 @@ class LocalD1Statement {
   }
 
   async first<T>(): Promise<T | null> {
-    return (this.db.prepare(this.sql).get(...this.values) as T | undefined) ?? null;
+    return (this.db.prepare(this.sql).get(...this.values) as T | undefined | null) ?? null;
   }
 
   async all<T>(): Promise<{ results: T[] }> {
@@ -67,12 +107,16 @@ class LocalD1Statement {
 
   async run(): Promise<{ meta: { changes: number } }> {
     const result = this.db.prepare(this.sql).run(...this.values);
-    return { meta: { changes: Number(result.changes) } };
+    return { meta: { changes: Number(result?.changes ?? 0) } };
   }
 }
 
 class LocalD1 {
-  readonly db = new DatabaseSync(":memory:");
+  readonly db: SyncSqliteDb;
+
+  constructor(db: SyncSqliteDb) {
+    this.db = db;
+  }
 
   prepare(sql: string): LocalD1Statement {
     return new LocalD1Statement(this.db, sql);
@@ -204,11 +248,11 @@ class LocalCloudflare implements CloudflareApi {
 
 // --- Responsive WebP variant generator (uses local cwebp when installed) ---
 
-function maybeGenerateWebpWidths(
+async function maybeGenerateWebpWidths(
   sourceBytes: Uint8Array,
   bucket: LocalR2Bucket,
   hash: string,
-): void {
+): Promise<void> {
   const workDir = mkdtempSync(join(tmpdir(), "lesto-cms-img-"));
   try {
     const srcPath = join(workDir, "orig.webp");
@@ -218,13 +262,11 @@ function maybeGenerateWebpWidths(
       try {
         execFileSync(
           "cwebp",
-          ["-quiet", "-q", "80", "-resize", String(width), "0", srcPath, "-o", outPath],
-          {
-            stdio: "ignore",
-          },
+          ["-quiet", "-q", "76", "-resize", String(width), "0", srcPath, "-o", outPath],
+          { stdio: "ignore" },
         );
         const resized = new Uint8Array(readFileSync(outPath));
-        void bucket.put(`media/${hash}/${width}.webp`, resized, {
+        await bucket.put(`media/${hash}/${width}.webp`, resized, {
           httpMetadata: { contentType: "image/webp" },
         });
       } catch {
@@ -252,7 +294,7 @@ async function ingestStarterAssets(
       const bytes = new Uint8Array(readFileSync(join(assetsDir, fileName)));
       const alt = fileName.replace(/\.[^.]+$/, "").replaceAll("-", " ");
       const record = await media.ingestUploadedBytes({ bytes, alt, source: "studio" });
-      maybeGenerateWebpWidths(bytes, bucket, record.hash);
+      await maybeGenerateWebpWidths(bytes, bucket, record.hash);
       replacements.set(`/assets/${fileName}`, `image:${record.hash}`);
     }
   } catch {
@@ -299,7 +341,7 @@ export async function startDemoInstance(opts: {
   const origin = `http://127.0.0.1:${opts.port}`;
   const host = `127.0.0.1:${opts.port}`;
   const previewSecret = "local-demo-preview-secret";
-  const localD1 = new LocalD1();
+  const localD1 = new LocalD1(await openMemorySqlite());
   const db = localD1.asD1();
   const bucket = new LocalR2Bucket();
   const media = new MediaService({ db, bucket, origin });
@@ -340,20 +382,22 @@ export async function startDemoInstance(opts: {
 
   await control.bootstrap(files);
 
-  // Pin a local software authenticator so passkey approvals work programmatically & in demo mode.
+  // Pin a local software authenticator under the fenced D1 lease so passkey approvals work in demo mode.
   const owner = new SoftAuthenticator();
   const store = new Store(d1Site.storage);
-  const state = await store.load();
-  state.credentials.push({
-    id: owner.credentialId,
-    publicKey: owner.publicKeyCose,
-    counter: 0,
-    transports: ["internal"],
-    label: "local demo passkey",
-    pinnedAt: new Date().toISOString(),
-    pinnedWith: "attended-setup",
+  await d1Site.lock(async () => {
+    const state = await store.load();
+    state.credentials.push({
+      id: owner.credentialId,
+      publicKey: owner.publicKeyCose,
+      counter: 0,
+      transports: ["internal"],
+      label: "local demo passkey",
+      pinnedAt: new Date().toISOString(),
+      pinnedWith: "attended-setup",
+    });
+    await store.save(state);
   });
-  await store.save(state);
 
   const leads = new LeadService({
     db,
@@ -530,7 +574,7 @@ export async function startDemoInstance(opts: {
         const alt = String(form.get("alt") ?? file.name).trim() || "Uploaded photo";
         const bytes = new Uint8Array(await file.arrayBuffer());
         const record = await media.ingestUploadedBytes({ bytes, alt, source: "studio" });
-        maybeGenerateWebpWidths(bytes, bucket, record.hash);
+        await maybeGenerateWebpWidths(bytes, bucket, record.hash);
         return jsonResponse(200, { record });
       }
 
@@ -651,7 +695,7 @@ export async function startDemoInstance(opts: {
           const alt = String(form.get("alt") ?? file.name).trim() || "Uploaded photo";
           const bytes = new Uint8Array(await file.arrayBuffer());
           const record = await media.completeUploadToken(token, bytes, alt);
-          maybeGenerateWebpWidths(bytes, bucket, record.hash);
+          await maybeGenerateWebpWidths(bytes, bucket, record.hash);
           return jsonResponse(200, { ref: `image:${record.hash}`, record });
         }
       }
