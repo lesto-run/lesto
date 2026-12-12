@@ -20,7 +20,15 @@ export type { RobotsInput } from "./robots";
 export { ogImage } from "./og-image";
 export type { OgImageColors, OgImageInput } from "./og-image";
 
-export { jsonLd } from "./json-ld";
+export { faqPageJsonLd, jsonLd, localBusinessJsonLd } from "./json-ld";
+export type {
+  FaqJsonLdItem,
+  LocalBusinessAddress,
+  LocalBusinessGeo,
+  LocalBusinessInput,
+  LocalBusinessRating,
+  LocalBusinessService,
+} from "./json-ld";
 
 export { escape } from "./escape";
 

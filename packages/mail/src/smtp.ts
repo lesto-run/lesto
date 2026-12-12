@@ -537,7 +537,7 @@ export type RandomBytes = (byteLength: number) => Uint8Array;
 
 /** The real CSPRNG: Web Crypto's `getRandomValues`, global on Node and the edge alike. */
 function cryptoRandomBytes(byteLength: number): Uint8Array {
-  return globalThis.crypto.getRandomValues(new Uint8Array(byteLength));
+  return crypto.getRandomValues(new Uint8Array(byteLength));
 }
 
 /** 16 CSPRNG bytes → 32 hex chars: a 128-bit boundary no body author can predict. */
