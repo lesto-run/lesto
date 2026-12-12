@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { signalSignatureValid } from "../src/adapters/signal";
 import {
+  DELIVERY_ATTEMPTS,
   FIRST_CONNECT_EVENT_ID,
   forwardSignalEvent,
   runSignalBridge,
@@ -215,4 +216,45 @@ test("a site that refuses the message (a 4xx, e.g. a wrong secret) is not retrie
     /refused the message \(401\)/,
   );
   assert.equal(posts, 1);
+});
+
+test("a site that stays down gets exactly the delivery attempts, then the bridge gives up", async () => {
+  let posts = 0;
+  await assert.rejects(
+    forwardSignalEvent(EVENT, {
+      daemonUrl: DAEMON,
+      siteOrigin: SITE,
+      secret: SECRET,
+      sleep: async () => undefined,
+      fetch: async () => {
+        posts += 1;
+        return new Response("down", { status: 503 });
+      },
+    }),
+    /answered 503/,
+  );
+  assert.equal(posts, DELIVERY_ATTEMPTS);
+});
+
+test("the posted body keeps groupInfo, so the site can still ignore a group message", async () => {
+  const { calls, fetch } = recorder([]);
+  const group = JSON.stringify({
+    account: "+15550002222",
+    envelope: {
+      sourceUuid: "uuid-owner",
+      sourceNumber: "+15557654321",
+      timestamp: 5,
+      dataMessage: { message: "hi", groupInfo: { groupId: "g1" } },
+    },
+  });
+  await forwardSignalEvent(group, { daemonUrl: DAEMON, siteOrigin: SITE, secret: SECRET, fetch });
+  assert.deepEqual(JSON.parse(String(calls[0]?.init?.body)), {
+    account: "+15550002222",
+    envelope: {
+      sourceUuid: "uuid-owner",
+      sourceNumber: "+15557654321",
+      timestamp: 5,
+      dataMessage: { message: "hi", groupInfo: { groupId: "g1" } },
+    },
+  });
 });
