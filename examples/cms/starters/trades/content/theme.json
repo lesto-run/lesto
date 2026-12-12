@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kit": "craft-trades",
+  "colors": {
+    "background": "oklch(0.985 0.004 250)",
+    "foreground": "oklch(0.18 0.02 255)",
+    "primary": "oklch(0.41 0.14 252)",
+    "accent": "oklch(0.46 0.14 48)",
+    "darkBackground": "oklch(0.19 0.03 255)",
+    "darkForeground": "oklch(0.965 0.006 250)",
+    "darkMuted": "oklch(0.77 0.015 250)"
+  },
+  "typography": {
+    "headingFont": "plus-jakarta-sans",
+    "bodyFont": "inter",
+    "monoFont": "jetbrains-mono",
+    "scale": "balanced",
+    "headingWeight": 700,
+    "headingTracking": "tight",
+    "headingCase": "none",
+    "bodyLeading": "normal"
+  },
+  "layout": {
+    "containerWidth": "standard",
+    "radius": "md",
+    "density": "comfortable",
+    "borderStyle": "crisp",
+    "elevation": "subtle",
+    "headerStyle": "sticky-cta",
+    "footerStyle": "columns",
+    "sectionRule": "band-contrast"
+  },
+  "brand": {
+    "markText": "Alder & Pine Electric",
+    "badgeText": "Est. 1991"
+  }
+}

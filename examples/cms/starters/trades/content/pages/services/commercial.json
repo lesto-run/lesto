@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "title": "Commercial Electrical Services — Tenant Improvements & Switchgear | Alder & Pine",
+  "description": "Licensed commercial electricians in Marysville, Everett, and Snohomish County for tenant improvements, 3-phase switchgear, and energy-code lighting.",
+  "ogImage": "/assets/hero-panel.webp",
+  "sections": [
+    {
+      "id": "comm-hero",
+      "type": "hero",
+      "variant": "split",
+      "surface": "dark",
+      "eyebrow": "Commercial Division",
+      "headline": "Commercial power, lighting, and switchgear built around your operating hours.",
+      "subheadline": "We partner with business owners, facility managers, and tenant-improvement general contractors across Snohomish County for clean 3-phase installations and zero-surprise cutovers.",
+      "primaryCta": {
+        "label": "Request a commercial quote",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      },
+      "stats": [
+        {
+          "value": "480V",
+          "label": "Three-phase distribution capability"
+        },
+        {
+          "value": "Weekend",
+          "label": "Scheduled zero-downtime cutovers"
+        },
+        {
+          "value": "WSEC",
+          "label": "Lighting controls commissioned"
+        }
+      ],
+      "media": {
+        "image": "/assets/hero-panel.webp",
+        "alt": "Master commercial electrician checking conductor torque and circuit breaker labels on a newly commissioned three-phase panelboard",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "comm-case-study",
+      "type": "prose",
+      "variant": "case-study",
+      "surface": "default",
+      "eyebrow": "Commercial Walkthrough",
+      "heading": "Cedar Street Bakery & Roastery — Live 400A Three-Phase Expansion",
+      "subtitle": "Upgrading commercial deck ovens, hood interlocks, and refrigerated prep lines without losing a single weekday morning of production.",
+      "updatedAt": "2026-01-29",
+      "markdown": "### The Operational Constraint\n\nCedar Street Bakery needed to move from a maxed-out 200-amp single-phase service to a 400-amp 120/208V three-phase service to power two European deck ovens, an industrial coffee roaster, and a new walk-in retarder box. Shutting down mid-week would have cost thousands in wholesale restaurant orders.\n\n### Staged Execution\n\n- **Parallel buildout:** Our crew mounted the new 400A main distribution panel, sub-feeders, and dedicated oven disconnects beside the existing gear while the bakery ran at full output.\n- **Hood & shunt-trip compliance:** We wired the Ansul fire-suppression shunt-trip relays and makeup-air interlocks ahead of fire marshal testing.\n- **Six-hour Sunday cutover:** With Snohomish PUD scheduled for 7:00 AM Sunday, we swung feeders over, tested phase rotation on every motor, and handed back full power before 1:00 PM.\n\n### Result\n\nPassed Washington L&I electrical inspection and local fire-life-safety testing on the first visit, with 35% spare panel capacity reserved for future wholesale equipment."
+    },
+    {
+      "id": "comm-values",
+      "type": "values",
+      "variant": "numbered",
+      "surface": "muted",
+      "eyebrow": "Commercial Delivery",
+      "heading": "What facility managers and TI contractors count on.",
+      "items": [
+        {
+          "number": "01",
+          "title": "Washington Energy Code compliance handled",
+          "description": "We furnish, program, and commission occupancy sensors, daylight harvesting dimmers, and automated receptacle controls so final building occupancy is never delayed."
+        },
+        {
+          "number": "02",
+          "title": "Clean as-built documentation at closeout",
+          "description": "Every commercial handoff includes typed panel schedules, breaker coordination notes, arc-flash labeling where required, and signed L&I permit records."
+        },
+        {
+          "number": "03",
+          "title": "Off-hours cutovers without disruption",
+          "description": "Clinics, restaurants, and warehouses cannot shut down at noon. We stage gear in advance and schedule night or weekend utility changeovers."
+        }
+      ]
+    },
+    {
+      "id": "comm-cta",
+      "type": "cta-band",
+      "variant": "centered",
+      "surface": "dark",
+      "eyebrow": "Start Your Buildout",
+      "heading": "Need a commercial electrical bid or service upgrade?",
+      "body": "Send your suite drawings or schedule an on-site walk with our commercial foreman anywhere in Snohomish County.",
+      "primaryCta": {
+        "label": "Request a commercial estimate",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      }
+    }
+  ]
+}

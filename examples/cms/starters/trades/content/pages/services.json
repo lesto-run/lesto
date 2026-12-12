@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "title": "Electrical Services — Multi-Family, Commercial & Residential | Alder & Pine",
+  "description": "Explore licensed electrical services in Snohomish County: multi-family meter banks, commercial tenant improvements, 200A panels, EV chargers, and generators.",
+  "ogImage": "/assets/hero-panel.webp",
+  "sections": [
+    {
+      "id": "services-hero",
+      "type": "hero",
+      "variant": "centered",
+      "surface": "dark",
+      "eyebrow": "Full-Scope Electrical Contracting",
+      "headline": "Dedicated crews for every voltage and building type.",
+      "subheadline": "From 120-unit multi-family developments and commercial switchgear to 200-amp home panel upgrades, every job is permitted, cleanly labeled, and warranted for five years.",
+      "primaryCta": {
+        "label": "Request a written estimate",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      }
+    },
+    {
+      "id": "service-catalog",
+      "type": "services",
+      "variant": "bento",
+      "surface": "default",
+      "eyebrow": "Divisions & Core Scopes",
+      "heading": "Six specialized electrical scopes under one Snohomish license.",
+      "lead": "Click into any division below for project walkthroughs, typical lead times, and NEC compliance details.",
+      "items": [
+        {
+          "title": "Multi-Family Ground-Up & Meter Banks",
+          "badge": "Developers & GCs",
+          "price": "$85k – $650k",
+          "summary": "Complete rough-in, modular meter stacks, corridor life-safety power, and EV-ready parking distribution for townhomes and apartment buildings.",
+          "href": "/services/multi-family",
+          "features": [
+            "NEC 220 demand calculations",
+            "Snohomish PUD vault & transformer prep",
+            "Floor-by-floor rough-in inspection cadence"
+          ],
+          "media": {
+            "image": "/assets/craft-conduit.webp",
+            "alt": "Clean rows of parallel conduit feeders installed in a multi-family building electrical room",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        },
+        {
+          "title": "Commercial Buildouts & Switchgear",
+          "badge": "Retail, Medical & Industrial",
+          "price": "$4,500 – $180k",
+          "summary": "Three-phase service upgrades, restaurant equipment circuits, Washington Energy Code lighting controls, and off-hours utility cutovers.",
+          "href": "/services/commercial",
+          "features": [
+            "208V & 480V three-phase distribution",
+            "Daylighting & occupancy control commissioning",
+            "Weekend cutovers for occupied spaces"
+          ],
+          "media": {
+            "image": "/assets/hero-panel.webp",
+            "alt": "Commercial electrical distribution panel with precision conductor terminations and circuit labeling",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        },
+        {
+          "title": "200A & 400A Residential Panel Upgrades",
+          "badge": "Most Requested",
+          "price": "$3,400 – $6,800",
+          "summary": "Copper-bus load centers, new weatherhead or underground lateral coordination, whole-home Type 1/2 surge protection, and updated grounding.",
+          "href": "/services/residential",
+          "features": [
+            "Square D QO or Eaton CH copper-bus gear",
+            "Full WA L&I permit & PUD scheduling",
+            "Same-day power restoration"
+          ],
+          "media": {
+            "image": "/assets/pnw-residence.webp",
+            "alt": "Pacific Northwest residence with warm exterior lighting after a complete 200-amp electrical service modernization",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        },
+        {
+          "title": "Level 2 EV Chargers & Load Management",
+          "badge": "Rebate Eligible",
+          "price": "$950 – $2,200",
+          "summary": "Hardwired 48A and 60A EV charging circuits with NEC load analysis and dynamic load sharing when existing panel amperage is limited.",
+          "href": "/services/residential",
+          "features": [
+            "Tesla, ChargePoint & Wallbox certified",
+            "Snohomish PUD rebate documentation",
+            "NEC 220 load calculation included"
+          ]
+        },
+        {
+          "title": "Standby Generators & Transfer Switches",
+          "badge": "Storm Readiness",
+          "price": "$1,600 – $5,400",
+          "summary": "Interlock kits, exterior power inlets, critical-load subpanels, and automatic transfer switches sized for Cascade Valley windstorms.",
+          "href": "/services/residential",
+          "features": [
+            "Well pump, heat pump & fridge backup",
+            "Code-compliant backfeed protection",
+            "Full load test before handoff"
+          ]
+        },
+        {
+          "title": "Diagnostics, Rewiring & Safety Audits",
+          "badge": "Same-Week Dispatch",
+          "price": "$225 diagnostic",
+          "summary": "Thermal fault tracing, knob-and-tube or aluminum wiring remediation, AFCI/GFCI protection, and real-estate inspection repair packages.",
+          "href": "/services/residential",
+          "features": [
+            "Thermal imaging & circuit tracing",
+            "Written flat-rate repair options",
+            "Clean patching coordination"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "services-proof",
+      "type": "proof-band",
+      "variant": "stat-strip",
+      "surface": "primary",
+      "eyebrow": "Why Clients Stay With Us",
+      "heading": "Built for schedule certainty and clean inspections.",
+      "stats": [
+        {
+          "value": "4,200+",
+          "label": "Permitted electrical jobs completed"
+        },
+        {
+          "value": "99.4%",
+          "label": "First-pass WA L&I inspection rate"
+        },
+        {
+          "value": "5 yr",
+          "label": "Written workmanship warranty"
+        },
+        {
+          "value": "4.9★",
+          "label": "Average rating from 148 reviews"
+        }
+      ]
+    },
+    {
+      "id": "services-cta",
+      "type": "cta-band",
+      "variant": "split",
+      "surface": "muted",
+      "eyebrow": "Get Clear Pricing",
+      "heading": "Send your project details or permit set today.",
+      "body": "We return residential quotes within 24 hours and commercial or multi-family bid proposals within five business days.",
+      "primaryCta": {
+        "label": "Request an estimate",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "header": [
+    {
+      "label": "Practice",
+      "href": "/practice"
+    },
+    {
+      "label": "Commissions",
+      "href": "/commissions",
+      "children": [
+        {
+          "label": "Private Residences",
+          "href": "/commissions/residences",
+          "description": "Timber pavilions, hillside courtyards, and coastal retreats."
+        },
+        {
+          "label": "Cultural Spaces",
+          "href": "/commissions/cultural",
+          "description": "Galleries, craft archives, and daylit civic rooms."
+        }
+      ]
+    },
+    {
+      "label": "Journal",
+      "href": "/posts/light-and-limestone"
+    },
+    {
+      "label": "Inquiries",
+      "href": "/contact"
+    }
+  ],
+  "headerCta": {
+    "label": "Inquire",
+    "href": "/contact",
+    "style": "outline"
+  },
+  "footerColumns": [
+    {
+      "heading": "Practice",
+      "links": [
+        {
+          "label": "Studio & Ethos",
+          "href": "/practice"
+        },
+        {
+          "label": "Selected Commissions",
+          "href": "/commissions"
+        },
+        {
+          "label": "Commission Inquiries",
+          "href": "/contact"
+        }
+      ]
+    },
+    {
+      "heading": "Typologies",
+      "links": [
+        {
+          "label": "Private Residences",
+          "href": "/commissions/residences"
+        },
+        {
+          "label": "Cultural Spaces",
+          "href": "/commissions/cultural"
+        },
+        {
+          "label": "Call Studio · (503) 555-0192",
+          "href": "tel:+15035550192"
+        }
+      ]
+    },
+    {
+      "heading": "Monographs & Notes",
+      "links": [
+        {
+          "label": "On Light & Limestone",
+          "href": "/posts/light-and-limestone"
+        },
+        {
+          "label": "Privacy Notice",
+          "href": "/privacy"
+        }
+      ]
+    }
+  ],
+  "legalLinks": [
+    {
+      "label": "Privacy Notice",
+      "href": "/privacy"
+    }
+  ]
+}

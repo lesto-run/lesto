@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "businessType": "ArchitectureFirm",
+  "legalName": "Atelier Marceau Architecture PC",
+  "foundedYear": 2014,
+  "licenseNumber": "OR-AR-91402",
+  "phone": "(503) 555-0192",
+  "email": "studio@atelier-marceau.example",
+  "priceRange": "$$$$",
+  "address": {
+    "street": "88 NW Flanders St, Suite 300",
+    "city": "Portland",
+    "region": "OR",
+    "postalCode": "97209",
+    "country": "US"
+  },
+  "geo": {
+    "lat": 45.5256,
+    "lng": -122.6716
+  },
+  "hours": [
+    {
+      "days": "Mo-Fr",
+      "opens": "09:00",
+      "closes": "18:00",
+      "label": "Monday – Friday"
+    },
+    {
+      "days": "Sa",
+      "opens": "10:00",
+      "closes": "14:00",
+      "label": "Saturday (By Appointment)"
+    }
+  ],
+  "serviceAreas": [
+    "Portland, OR",
+    "Willamette Valley & Hood River",
+    "Pacific Northwest Coast",
+    "Kyoto, Japan",
+    "Selected International Cultural Commissions"
+  ],
+  "services": [
+    {
+      "slug": "commissions/residences",
+      "name": "Private Residences & Timber Pavilions",
+      "summary": "Site-specific ground-up homes engineered for overcast Pacific Northwest winters, passive solar warmth, and generational timber and masonry longevity.",
+      "price": "12% – 15% of construction · $1.8M+ budgets",
+      "duration": "18 – 30 months",
+      "category": "Residential Architecture"
+    },
+    {
+      "slug": "commissions/cultural",
+      "name": "Cultural Spaces, Galleries & Adaptive Reuse",
+      "summary": "Museums, craft archives, reading rooms, and historic timber warehouses tuned for museum-grade indirect daylighting and acoustic stillness.",
+      "price": "Custom fee proposal · Schematic through CA",
+      "duration": "16 – 36 months",
+      "category": "Cultural Architecture"
+    },
+    {
+      "slug": "contact",
+      "name": "Spatial Interiors, Millwork & Material Studies",
+      "summary": "Integrated stone hearths, mortise-and-tenon cabinetry, lime plaster rooms, and custom bronze hardware fabricated with Oregon and Kyoto craftspeople.",
+      "price": "Starting at $65,000 design fee",
+      "duration": "6 – 14 months",
+      "category": "Interior Architecture"
+    },
+    {
+      "slug": "contact",
+      "name": "Site Feasibility & Daylight Masterplanning",
+      "summary": "Early topographical modeling, solar-path studies, zoning analysis, and phased masterplans for rural estates and cultural campuses.",
+      "price": "$18,000 – $42,000 fixed phase",
+      "duration": "6 – 10 weeks",
+      "category": "Advisory"
+    }
+  ],
+  "mapEmbedUrl": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2795.4!2d-122.6716!3d45.5256!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2sPortland%2C%20OR!5e0!3m2!1sen!2sus!4v1700000000001",
+  "aggregateRating": {
+    "rating": 4.9,
+    "count": 34
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "title": "Selected Commissions — Residences & Cultural Works | Atelier Marceau",
+  "description": "Selected architectural commissions by Atelier Marceau in Oregon, Washington, and Kyoto—spanning private timber residences, museums, and craft archives.",
+  "ogImage": "/assets/hero-pavilion.webp",
+  "sections": [
+    {
+      "id": "commissions-hero",
+      "type": "hero",
+      "variant": "centered",
+      "surface": "default",
+      "eyebrow": "Selected Works · 2014 – 2026",
+      "headline": "Buildings shaped by site, climate, and quiet permanence.",
+      "subheadline": "A curated index of private residences, cultural galleries, and bespoke architectural interiors completed between the Pacific Northwest and Kyoto.",
+      "primaryCta": {
+        "label": "Inquire about a new commission",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Read studio ethos",
+        "href": "/practice",
+        "style": "outline"
+      }
+    },
+    {
+      "id": "works-index",
+      "type": "services",
+      "variant": "bento",
+      "surface": "muted",
+      "eyebrow": "Commission Archive",
+      "heading": "Four benchmark projects across residential and cultural typologies.",
+      "items": [
+        {
+          "title": "Private Residences & Pavilions",
+          "badge": "Hood River & Willamette Valley",
+          "price": "2,400 – 4,800 sq ft",
+          "summary": "Heavy-timber homes and cliffside pavilions anchored in basalt plinths, calibrated for deep winter eaves and framed river-gorge horizons.",
+          "href": "/commissions/residences",
+          "features": [
+            "Hood River Cedar Pavilion (2025)",
+            "Willamette Courtyard House (2023)",
+            "Neahkahnie Ridge Studio (2022)"
+          ],
+          "media": {
+            "image": "/assets/hero-pavilion.webp",
+            "alt": "Charred-cedar residential pavilion with warm interior hearth light floating above a basalt terrace in the Columbia River Gorge",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        },
+        {
+          "title": "Cultural Spaces & Craft Archives",
+          "badge": "Portland & Kyoto",
+          "price": "4,500 – 22,000 sq ft",
+          "summary": "Adaptive reuse galleries, ceramic archives, and quiet civic reading rooms designed around baffled northern light and acoustic serenity.",
+          "href": "/commissions/cultural",
+          "features": [
+            "Cascade Center for Contemporary Craft (2024)",
+            "Nakagyo Tea & Ceramic Archive (2023)",
+            "Astoria Timber Reading Room (2021)"
+          ],
+          "media": {
+            "image": "/assets/courtyard-gallery.webp",
+            "alt": "Museum gallery corridor framed in board-formed concrete and warm timber slats overlooking a stone-and-moss rain courtyard",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        },
+        {
+          "title": "Material & Interior Architecture",
+          "badge": "Bespoke Fabrication",
+          "price": "1:1 Joinery & Stonework",
+          "summary": "Integrated spatial interiors crafted in Port Orford cedar, honed Jura limestone, slaked-lime plaster, and cast architectural bronze.",
+          "href": "/contact",
+          "features": [
+            "Custom millwork & acoustic ceilings",
+            "Architectural lighting coves",
+            "Artisanal hardware & stone hearths"
+          ],
+          "media": {
+            "image": "/assets/material-study.webp",
+            "alt": "Curated architectural material board of honed limestone, cedar joinery, blackened bronze, and mineral lime plaster",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        },
+        {
+          "title": "Feasibility & Site Masterplans",
+          "badge": "Pre-Design Advisory",
+          "price": "6 – 10 Week Study",
+          "summary": "Solar-path studies, rural land stewardship plans, and zoning envelopes that de-risk complex coastal, hillside, or historic sites.",
+          "href": "/contact",
+          "features": [
+            "Topographic & wind-corridor modeling",
+            "Preliminary construction cost alignment",
+            "Historic preservation & land-use strategy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "commissions-proof",
+      "type": "proof-band",
+      "variant": "stat-strip",
+      "surface": "dark",
+      "eyebrow": "Built Record",
+      "heading": "Measured across craft, thermal performance, and longevity.",
+      "stats": [
+        {
+          "value": "28",
+          "label": "Completed architectural commissions"
+        },
+        {
+          "value": "62%",
+          "label": "Average operational energy reduction vs. code"
+        },
+        {
+          "value": "100%",
+          "label": "Projects led directly by founding principals"
+        },
+        {
+          "value": "7",
+          "label": "Regional & international design awards"
+        }
+      ]
+    },
+    {
+      "id": "commissions-cta",
+      "type": "cta-band",
+      "variant": "editorial-banner",
+      "surface": "default",
+      "eyebrow": "Next Commission Cycle",
+      "heading": "Ready to discuss a site or architectural brief?",
+      "body": "Share your timeline, location, and preliminary program to schedule an introductory conversation with Claire Marceau and Kenji Takahashi.",
+      "primaryCta": {
+        "label": "Submit a commission inquiry",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (503) 555-0192",
+        "href": "tel:+15035550192",
+        "style": "outline"
+      }
+    }
+  ]
+}

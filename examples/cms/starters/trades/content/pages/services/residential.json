@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "title": "Residential Electricians — 200A Panels, EV Chargers & Generators | Alder & Pine",
+  "description": "Trusted residential electricians in Marysville, Lake Stevens, and Snohomish County for 200A panel upgrades, Level 2 EV chargers, generators, and rewiring.",
+  "ogImage": "/assets/pnw-residence.webp",
+  "sections": [
+    {
+      "id": "res-hero",
+      "type": "hero",
+      "variant": "split",
+      "surface": "dark",
+      "eyebrow": "Residential Service Division",
+      "headline": "Safe, clean electrical upgrades for Snohomish County homes.",
+      "subheadline": "From 200-amp copper-bus panel replacements and Level 2 EV chargers to Cascade Valley storm-ready generator transfer switches, we give you a clear flat-rate quote before any work begins.",
+      "primaryCta": {
+        "label": "Book a homeowner estimate",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      },
+      "stats": [
+        {
+          "value": "$3.4k+",
+          "label": "Typical 200A panel upgrade range"
+        },
+        {
+          "value": "1 day",
+          "label": "Most panel & EV installs finished"
+        },
+        {
+          "value": "5 yr",
+          "label": "Workmanship guarantee in writing"
+        }
+      ],
+      "media": {
+        "image": "/assets/pnw-residence.webp",
+        "alt": "Pacific Northwest cedar home illuminated with warm exterior architectural lighting and a newly installed hardwired EV charger in the covered driveway",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "res-guide",
+      "type": "prose",
+      "variant": "article",
+      "surface": "default",
+      "eyebrow": "Homeowner Service Guide",
+      "heading": "Modernizing Pacific Northwest homes for heat pumps, EVs, and winter storms",
+      "subtitle": "Most homes built in Snohomish County before 1995 were never sized for ductless heat pumps, induction ranges, and 48-amp electric vehicle charging.",
+      "updatedAt": "2026-03-04",
+      "markdown": "### 200-Amp & 400-Amp Panel Replacements\n\nIf your home still relies on a legacy Federal Pacific, Zinsco, or overcrowded 100-amp load center, upgrading to a modern copper-bus Square D QO or Eaton CH panel protects your family and satisfies insurance underwriters. Every upgrade includes two 8-foot copper ground rods, cold-water bonding, whole-home Type 1/2 surge protection, WA L&I permitting, and Snohomish PUD disconnect coordination.\n\n### Hardwired Level 2 EV Chargers\n\nWe run a full NEC Article 220 load calculation on site before recommending hardware. We install hardwired 60-amp circuits (48-amp continuous charging) with industrial-grade copper wire and torque-verified terminals—and offer UL-listed dynamic load management when you want fast charging without replacing a 150-amp service.\n\n### Standby Generators & Manual Transfer Switches\n\nCascade Valley windstorms knock out overhead lines every autumn. We wire code-compliant exterior 50-amp generator inlets with UL-listed mechanical interlocks or dedicated critical-load subpanels so your well pump, heat pump air handler, refrigerator, and home office stay online safely without risking line-worker backfeed.\n\n### Rewiring & Older-Home Remediation\n\nFrom 1920s Snohomish Craftsman knob-and-tube removal to 1970s aluminum branch-circuit mitigation using Alumiconn connectors, we modernize wiring cleanly with minimal plaster or drywall disturbance."
+    },
+    {
+      "id": "res-reviews",
+      "type": "reviews",
+      "variant": "cards",
+      "surface": "muted",
+      "eyebrow": "Homeowner Reviews",
+      "heading": "What neighbors across Snohomish County say.",
+      "ratingSummary": "Rated 4.9★ across 148 verified residential and commercial clients.",
+      "items": [
+        {
+          "quote": "They sized our EV charger and detached woodshop subpanel properly instead of trying to upsell a 400-amp service we did not need. Spotless trenching, clean conduit, and passed L&I on the first inspection.",
+          "author": "Greg & Elaine Halvorsen",
+          "role": "Homeowners",
+          "location": "Arlington, WA",
+          "rating": 5,
+          "service": "EV Charger & Shop Subpanel"
+        },
+        {
+          "quote": "During November's windstorm our neighborhood lost power for 38 hours. Flipping the interlock Alder & Pine installed last summer kept our well pump, furnace blower, and freezer running without a hiccup.",
+          "author": "Tessa Kowalski",
+          "role": "Homeowner",
+          "location": "Snohomish, WA",
+          "rating": 5,
+          "service": "Generator Interlock & Inlet"
+        },
+        {
+          "quote": "Our home insurer gave us 30 days to remediate remaining knob-and-tube circuits in the attic. Alder & Pine worked cleanly around our original fir trim, provided full photo documentation, and got the L&I sign-off with two weeks to spare.",
+          "author": "Nathan Okafor",
+          "role": "Homeowner",
+          "location": "Mukilteo, WA",
+          "rating": 5,
+          "service": "Historic Knob-and-Tube Rewire"
+        }
+      ]
+    },
+    {
+      "id": "res-cta",
+      "type": "cta-band",
+      "variant": "centered",
+      "surface": "dark",
+      "eyebrow": "Same-Week Residential Scheduling",
+      "heading": "Get a written flat-rate quote for your home.",
+      "body": "Call our Marysville desk or send a quick description of your panel, EV charger, or backup power goals.",
+      "primaryCta": {
+        "label": "Schedule a home estimate",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      }
+    }
+  ]
+}

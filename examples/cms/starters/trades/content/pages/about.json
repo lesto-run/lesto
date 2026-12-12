@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "title": "About Alder & Pine Electric — Family-Owned in Marysville Since 1991",
+  "description": "Meet the Lindholm family and licensed journeyman crews behind Alder & Pine Electric, serving Snohomish County and Cascade Valley for over 35 years.",
+  "ogImage": "/assets/craft-conduit.webp",
+  "sections": [
+    {
+      "id": "about-hero",
+      "type": "hero",
+      "variant": "split",
+      "surface": "dark",
+      "eyebrow": "Our Family Story",
+      "headline": "Built in Marysville in 1991. Still family-owned on Cedar Avenue.",
+      "subheadline": "When Tom and Hannah Lindholm opened Alder & Pine Electric, their shop was a two-bay garage and a ledger book. Thirty-five years later, second-generation master electrician Caleb Lindholm leads a crew of 18 licensed electricians across Snohomish County.",
+      "primaryCta": {
+        "label": "Schedule an estimate",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      },
+      "stats": [
+        {
+          "value": "1991",
+          "label": "Year founded in Marysville"
+        },
+        {
+          "value": "18",
+          "label": "Licensed electricians & apprentices"
+        },
+        {
+          "value": "0",
+          "label": "Subcontracted field labor"
+        }
+      ],
+      "media": {
+        "image": "/assets/craft-conduit.webp",
+        "alt": "Precision galvanized conduit bends and junction boxes installed by Alder & Pine Electric journeymen in a Snohomish commercial facility",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "family-values",
+      "type": "values",
+      "variant": "split-story",
+      "surface": "default",
+      "eyebrow": "Shop Ethos",
+      "heading": "Why Snohomish builders and families call us back a decade later.",
+      "lead": "We never chase lowest-bid shortcuts or farm work out to unvetted day crews. Every electrician who pulls into your driveway is on our W-2 payroll and trained to our internal shop manual.",
+      "media": {
+        "image": "/assets/hero-panel.webp",
+        "alt": "Cleanly dressed 400-amp copper bus distribution panel inspected under bright work lights prior to final L&I sign-off",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2",
+        "caption": "Inside our Marysville shop, apprentices train on mock distribution boards before touching a live customer panel."
+      },
+      "items": [
+        {
+          "number": "01",
+          "title": "Apprenticeship done the right way",
+          "description": "Every apprentice works directly alongside a Washington EL01 journeyman—learning NEC code reasoning, conduit geometry, and respectful homeowner communication."
+        },
+        {
+          "number": "02",
+          "title": "Local parts inventory, zero stall days",
+          "description": "Our Cedar Ave warehouse stocks 200A and 400A Square D and Eaton load centers, transfer switches, and EV chargers so weather or supply swings do not stall your job."
+        },
+        {
+          "number": "03",
+          "title": "We stand behind the copper for five full years",
+          "description": "Every residential and commercial installation carries our written five-year workmanship warranty on top of manufacturer gear coverage."
+        }
+      ]
+    },
+    {
+      "id": "credentials",
+      "type": "logos",
+      "variant": "strip",
+      "surface": "muted",
+      "eyebrow": "Licensing & Manufacturer Backing",
+      "heading": "Active credentials and distributor partnerships.",
+      "items": [
+        {
+          "name": "WA L&I Electrical Contractor",
+          "caption": "License ALDERPE842KL · Active & Bonded"
+        },
+        {
+          "name": "EL01 General Journeymen",
+          "caption": "Commercial, Industrial & Residential"
+        },
+        {
+          "name": "Snohomish County PUD",
+          "caption": "Trade Ally & Rebate-Eligible Installer"
+        },
+        {
+          "name": "Square D / Schneider Electric",
+          "caption": "Authorized Copper-Bus Installer"
+        },
+        {
+          "name": "OSHA-30 Field Safety",
+          "caption": "Every Foreman Certified Annually"
+        }
+      ]
+    },
+    {
+      "id": "about-faq",
+      "type": "faq",
+      "variant": "accordion",
+      "surface": "default",
+      "eyebrow": "Credentials & Coverage",
+      "heading": "Questions about our licensing, insurance, and warranty.",
+      "items": [
+        {
+          "question": "Are your electricians licensed for both commercial and residential work?",
+          "answer": "Yes. Our foremen and lead technicians hold Washington State EL01 General Journey Level certificates, which cover unlimited residential, multi-family, commercial, and industrial wiring under WA L&I."
+        },
+        {
+          "question": "What insurance and bonding coverage do you carry for general contractors?",
+          "answer": "We carry $2M/$4M general liability, commercial auto, statutory Washington L&I workers' compensation, and a continuous contractor surety bond. Certificates of insurance naming additional insureds are issued the same business day."
+        },
+        {
+          "question": "Which communities in Snohomish County do you dispatch to?",
+          "answer": "Our trucks run daily across Marysville, Everett, Lake Stevens, Snohomish, Arlington, Stanwood, Mukilteo, and the Cascade Valley corridor along Highway 9 and Highway 2."
+        }
+      ]
+    },
+    {
+      "id": "about-cta",
+      "type": "cta-band",
+      "variant": "centered",
+      "surface": "dark",
+      "eyebrow": "Work With Our Crew",
+      "heading": "Need a dependable electrical partner on your next job?",
+      "body": "Reach our Marysville dispatch desk directly to book a homeowner walkthrough or put us on your commercial bid list.",
+      "primaryCta": {
+        "label": "Request an estimate",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      }
+    }
+  ]
+}

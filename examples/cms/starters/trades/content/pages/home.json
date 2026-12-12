@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 1,
+  "title": "Alder & Pine Electric — Licensed Snohomish County Electricians",
+  "description": "Family-owned electrical contractors in Marysville, WA since 1991. Multi-family, commercial, and residential panels, EV chargers, and code-clean work.",
+  "ogImage": "/assets/hero-panel.webp",
+  "sections": [
+    {
+      "id": "hero",
+      "type": "hero",
+      "variant": "split",
+      "surface": "dark",
+      "announcement": "Snohomish & Cascade Valley · WA License ALDERPE842KL",
+      "eyebrow": "Family-Owned Since 1991",
+      "headline": "Electrical work built to pass inspection on the first walk.",
+      "subheadline": "Licensed master electricians for multi-family developments, commercial buildouts, and residential service upgrades across Snohomish County and the Cascade Valley.",
+      "primaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Request a written estimate",
+        "href": "/contact",
+        "style": "outline"
+      },
+      "badges": [
+        "Licensed, Bonded & Insured",
+        "Upfront Written Quotes",
+        "5-Year Workmanship Warranty"
+      ],
+      "stats": [
+        {
+          "value": "35+",
+          "label": "Years in Snohomish County"
+        },
+        {
+          "value": "99.4%",
+          "label": "First-pass L&I inspection rate"
+        },
+        {
+          "value": "4.9★",
+          "label": "Across 148 verified reviews"
+        }
+      ],
+      "media": {
+        "image": "/assets/hero-panel.webp",
+        "alt": "Master electrician verifying torque and conductor labels inside a newly installed 400-amp copper-bus distribution panel",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2",
+        "caption": "Every panel leaves our hands circuit-mapped, torqued to spec, and ready for WA L&I sign-off."
+      }
+    },
+    {
+      "id": "craftsmanship",
+      "type": "intro",
+      "variant": "split",
+      "surface": "default",
+      "eyebrow": "Three Generations on the Tools",
+      "heading": "Straight conduit, honest timelines, and crews who know local inspectors by name.",
+      "body": "Tom and Hannah Lindholm started Alder & Pine Electric out of a single Marysville van in 1991. Today our 18-person shop wires 90-unit podium apartments, commercial kitchens, and century-old Craftsman homes with the same rule we started with: leave every mechanical room cleaner, safer, and better documented than the code minimum requires.",
+      "highlights": [
+        "Direct Snohomish County PUD utility coordination and permit pulls",
+        "Printed circuit directories and thermal camera checks before final walk",
+        "Dedicated residential service vans and separate commercial rough-in crews"
+      ],
+      "statCallout": {
+        "value": "4,200+",
+        "label": "Permitted panels, buildouts, and service calls completed since 1991"
+      },
+      "cta": {
+        "label": "Read our family story",
+        "href": "/about",
+        "style": "outline"
+      },
+      "media": {
+        "image": "/assets/craft-conduit.webp",
+        "alt": "Parallel galvanized EMT conduit runs with matched ninety-degree bends mounted along a bright commercial electrical room wall",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "divisions",
+      "type": "services",
+      "variant": "grid-3",
+      "surface": "muted",
+      "eyebrow": "Three Dedicated Divisions",
+      "heading": "One licensed shop from ground-up meter banks to home EV chargers.",
+      "lead": "Each division runs its own stocked trucks, estimating lead, and foreman so residential emergencies never delay a general contractor's critical path.",
+      "items": [
+        {
+          "title": "Multi-Family",
+          "badge": "12 – 120+ Units",
+          "price": "Design-Build & Bid",
+          "summary": "Modular meter stacks, unit rough-ins, corridor life-safety lighting, and EV-ready garage distribution engineered to keep framing and drywall schedules moving.",
+          "href": "/services/multi-family",
+          "features": [
+            "NEC 220 demand load studies",
+            "PUD transformer & vault coordination",
+            "Phased inspection sign-offs by floor"
+          ],
+          "media": {
+            "image": "/assets/craft-conduit.webp",
+            "alt": "Multi-family electrical room showing symmetrical conduit feeders entering modular residential meter banks",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        },
+        {
+          "title": "Commercial",
+          "badge": "TI & Switchgear",
+          "price": "Upfront Proposal",
+          "summary": "Three-phase distribution, restaurant and clinic tenant improvements, Washington Energy Code lighting controls, and scheduled weekend cutovers.",
+          "href": "/services/commercial",
+          "features": [
+            "120/208V and 277/480V gear",
+            "Occupancy & daylighting commissioning",
+            "Zero-downtime night cutover plans"
+          ],
+          "media": {
+            "image": "/assets/hero-panel.webp",
+            "alt": "Commercial three-phase distribution gear with neatly dressed copper conductors and labeled feeder breakers",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        },
+        {
+          "title": "Residential",
+          "badge": "Panels, EV & Backup",
+          "price": "Flat-Rate Quotes",
+          "summary": "200A and 400A service upgrades, hardwired Level 2 EV chargers, standby generator transfer switches, and safe knob-and-tube rewiring for Snohomish homes.",
+          "href": "/services/residential",
+          "features": [
+            "Same-week permit & PUD scheduling",
+            "Whole-home surge & AFCI/GFCI protection",
+            "Boot-covered crews and clean job sites"
+          ],
+          "media": {
+            "image": "/assets/pnw-residence.webp",
+            "alt": "Pacific Northwest cedar-sided family residence at dusk with warm architectural soffit lighting and a wall-mounted EV charger in the carport",
+            "width": 1200,
+            "height": 800,
+            "aspectRatio": "3/2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "track-record",
+      "type": "proof-band",
+      "variant": "split-cta",
+      "surface": "primary",
+      "eyebrow": "Measured Field Performance",
+      "heading": "Numbers general contractors and homeowners hold us to.",
+      "subtext": "Every job carries a Washington L&I electrical permit, an itemized scope before we pull wire, and a five-year workmanship warranty in writing.",
+      "stats": [
+        {
+          "value": "35 yrs",
+          "label": "Continuous Snohomish County operation"
+        },
+        {
+          "value": "99.4%",
+          "label": "First-visit L&I inspection pass rate"
+        },
+        {
+          "value": "24 hrs",
+          "label": "Written estimate turnaround on service calls"
+        },
+        {
+          "value": "5 yr",
+          "label": "Written workmanship warranty on all labor"
+        }
+      ],
+      "cta": {
+        "label": "Schedule an on-site estimate",
+        "href": "/contact",
+        "style": "secondary"
+      },
+      "secondaryCta": {
+        "label": "Browse all electrical services",
+        "href": "/services",
+        "style": "outline"
+      }
+    },
+    {
+      "id": "reviews",
+      "type": "reviews",
+      "variant": "cards",
+      "surface": "default",
+      "eyebrow": "Verified Local Feedback",
+      "heading": "Trusted by Snohomish homeowners and Cascade Valley builders.",
+      "ratingSummary": "4.9 out of 5 stars across 148 homeowners, property managers, and project superintendents.",
+      "items": [
+        {
+          "quote": "Caleb walked us through why our 1978 150-amp panel was maxed out, coordinated the PUD disconnect themselves, and had our new 200-amp Square D panel and EV charger live before dinner. The L&I inspector literally complimented the wire routing.",
+          "author": "Rachel & Devon Park",
+          "role": "Homeowners",
+          "location": "Lake Stevens, WA",
+          "rating": 5,
+          "service": "200A Panel Upgrade & EV Charger"
+        },
+        {
+          "quote": "On our 48-unit Marysville apartment build, Alder & Pine hit every rough-in milestone ahead of insulation and caught a meter-stack clearance conflict in plan review before concrete poured. They are our first call on multi-family.",
+          "author": "Marcus Delgado",
+          "role": "Superintendent, Cascade Ridge Builders",
+          "location": "Everett, WA",
+          "rating": 5,
+          "service": "48-Unit Multi-Family Rough-In"
+        },
+        {
+          "quote": "We needed a three-phase 400-amp service upgrade for our bakery ovens without losing a single morning bake. Their crew built the new gear alongside the old panel and finished the cutover on a Sunday afternoon right on schedule.",
+          "author": "Priya Nair",
+          "role": "Owner, Cedar Street Bakery & Roastery",
+          "location": "Marysville, WA",
+          "rating": 5,
+          "service": "Commercial 3-Phase Service"
+        }
+      ]
+    },
+    {
+      "id": "standards",
+      "type": "values",
+      "variant": "numbered",
+      "surface": "muted",
+      "eyebrow": "How We Work",
+      "heading": "Three field standards every apprentice learns on day one.",
+      "lead": "Good electrical work hides behind drywall for forty years. We build every junction box as if the cover stays off.",
+      "items": [
+        {
+          "number": "01",
+          "title": "Permit every circuit, document every breaker",
+          "description": "We pull the Washington L&I permit under our own license, torque every lug with calibrated drivers, and leave a laser-printed panel schedule inside the door."
+        },
+        {
+          "number": "02",
+          "title": "Quote the real scope before tools leave the truck",
+          "description": "You get a written flat-rate proposal covering materials, permit fees, and utility coordination—never surprise adders after the power is shut off."
+        },
+        {
+          "number": "03",
+          "title": "Answer the phone with an electrician, not a call center",
+          "description": "When you call our Marysville shop, you speak with our own dispatch coordinator and master electricians who know Snohomish PUD procedures cold."
+        }
+      ]
+    },
+    {
+      "id": "partners",
+      "type": "logos",
+      "variant": "strip",
+      "surface": "default",
+      "eyebrow": "Equipment & Credentials",
+      "heading": "Installed with commercial-grade gear and approved local credentials.",
+      "items": [
+        {
+          "name": "Square D by Schneider Electric",
+          "caption": "QO & Homeline Copper-Bus Panels"
+        },
+        {
+          "name": "Eaton Cutler-Hammer",
+          "caption": "Commercial Switchgear & Meter Stacks"
+        },
+        {
+          "name": "WA Dept. of Labor & Industries",
+          "caption": "Active License ALDERPE842KL"
+        },
+        {
+          "name": "Snohomish County PUD",
+          "caption": "Approved Trade Ally Contractor"
+        },
+        {
+          "name": "Span & ChargePoint",
+          "caption": "Smart Panel & EV Charging Certified"
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "type": "faq",
+      "variant": "accordion",
+      "surface": "muted",
+      "eyebrow": "Common Questions",
+      "heading": "Straight answers before you book a walkthrough.",
+      "lead": "Whether you are upgrading a home panel or bidding a multi-family podium project, here is how we handle permits, timing, and pricing.",
+      "items": [
+        {
+          "question": "Do I need a 200-amp panel upgrade to install a Level 2 EV charger?",
+          "answer": "Not always. Before quoting an upgrade, we run an NEC Article 220 load calculation on your existing service. Many 150-amp and even 100-amp homes can safely support a hardwired 48-amp charger using an UL-listed dynamic load-management controller at a fraction of a service replacement."
+        },
+        {
+          "question": "Who handles the Washington L&I electrical permit and Snohomish PUD disconnect?",
+          "answer": "We handle both from start to finish. Our office files the L&I permit, schedules the Snohomish County PUD meter pull and reconnect window, and meets the state inspector on site so you never have to chase paperwork."
+        },
+        {
+          "question": "How long is power shut off during a residential panel replacement?",
+          "answer": "For a standard 200-amp panel changeout, utility power is typically off between 8:30 AM and 3:30 PM on installation day. We restore temporary circuits for medical devices or refrigerators when needed and verify every breaker before we pack up."
+        },
+        {
+          "question": "Can Alder & Pine bid multi-family and commercial plans from CAD or PDF sets?",
+          "answer": "Yes. Send your permit or 60% DD drawing set through our contact form or email dispatch@alderpine-electric.example. Our commercial estimator returns value-engineered bids with lead-time notes on switchgear within five business days."
+        }
+      ]
+    },
+    {
+      "id": "cta",
+      "type": "cta-band",
+      "variant": "centered",
+      "surface": "dark",
+      "eyebrow": "Ready When You Are",
+      "heading": "Talk to a Marysville master electrician today.",
+      "body": "Call our dispatch desk for same-week residential scheduling or send your project plans for a written commercial or multi-family proposal.",
+      "primaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Request a written estimate",
+        "href": "/contact",
+        "style": "outline"
+      }
+    }
+  ]
+}
