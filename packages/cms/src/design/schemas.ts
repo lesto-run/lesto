@@ -359,10 +359,35 @@ const SafeHttpsUrlSchema = z
   .min(1)
   .refine(isSafeHttpsUrl, "Must be a valid https:// URL.");
 
+function isValidStaticMapUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//") && !trimmed.includes("..")) {
+    return true;
+  }
+  try {
+    const url = new URL(trimmed);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "maps.googleapis.com" &&
+      url.pathname === "/maps/api/staticmap"
+    );
+  } catch {
+    return false;
+  }
+}
+
 const GoogleMapsEmbedUrlSchema = z
   .string()
   .min(1)
   .refine(isValidGoogleMapsEmbedUrl, "Must be a valid https://www.google.com/maps/embed URL.");
+
+const StaticMapUrlSchema = z
+  .string()
+  .min(1)
+  .refine(
+    isValidStaticMapUrl,
+    "Must be a valid https://maps.googleapis.com/maps/api/staticmap URL or site-relative /path.",
+  );
 
 const ColorStringSchema = z
   .string()
@@ -468,6 +493,7 @@ export const BusinessSchema = z.object({
     )
     .optional(),
   mapEmbedUrl: GoogleMapsEmbedUrlSchema.optional(),
+  mapStaticUrl: StaticMapUrlSchema.optional(),
   aggregateRating: z
     .object({
       rating: z.number().min(1).max(5),
@@ -857,12 +883,12 @@ const ELEVATION_MAP: Readonly<
 > = {
   flat: { rest: "none", hover: "none" },
   subtle: {
-    rest: "0 1px 2px oklch(0 0 0/.05),0 2px 8px oklch(0 0 0/.04)",
-    hover: "0 6px 20px oklch(0 0 0/.08)",
+    rest: "0 1px 2px #0000000d,0 2px 8px #0000000a",
+    hover: "0 6px 20px #00000014",
   },
   lifted: {
-    rest: "0 4px 16px oklch(0 0 0/.08),0 1px 3px oklch(0 0 0/.06)",
-    hover: "0 12px 32px oklch(0 0 0/.14)",
+    rest: "0 4px 16px #00000014,0 1px 3px #0000000f",
+    hover: "0 12px 32px #00000024",
   },
 };
 

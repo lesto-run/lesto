@@ -132,7 +132,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Plus Jakarta Sans",
     category: "sans",
     cssFamily: "Plus Jakarta Sans",
-    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
+    fallbackStack: "system-ui,sans-serif",
     weights: [400, 500, 600, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -147,7 +147,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Inter",
     category: "sans",
     cssFamily: "Inter",
-    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
+    fallbackStack: "system-ui,sans-serif",
     weights: [400, 500, 600, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -162,7 +162,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "DM Sans",
     category: "sans",
     cssFamily: "DM Sans",
-    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
+    fallbackStack: "system-ui,sans-serif",
     weights: [400, 500, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -177,7 +177,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Space Grotesk",
     category: "sans",
     cssFamily: "Space Grotesk",
-    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
+    fallbackStack: "system-ui,sans-serif",
     weights: [400, 500, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -192,7 +192,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Manrope",
     category: "sans",
     cssFamily: "Manrope",
-    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
+    fallbackStack: "system-ui,sans-serif",
     weights: [400, 500, 600, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -207,7 +207,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "JetBrains Mono",
     category: "mono",
     cssFamily: "JetBrains Mono",
-    fallbackStack: 'ui-monospace,"SFMono-Regular",Menlo,monospace',
+    fallbackStack: "ui-monospace,Menlo,monospace",
     weights: [400, 500, 700],
     fallbackMetrics: {
       baseFont: "Courier New",
@@ -222,7 +222,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "IBM Plex Mono",
     category: "mono",
     cssFamily: "IBM Plex Mono",
-    fallbackStack: 'ui-monospace,"SFMono-Regular",Menlo,monospace',
+    fallbackStack: "ui-monospace,Menlo,monospace",
     weights: [400, 500, 600],
     fallbackMetrics: {
       baseFont: "Courier New",

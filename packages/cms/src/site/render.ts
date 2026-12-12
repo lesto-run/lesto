@@ -106,8 +106,13 @@ function buildSpeculationRulesJson(): string {
 
 const SPECULATION_RULES_JSON = buildSpeculationRulesJson();
 
+const MAP_HYDRATION_SCRIPT = `(()=>{const m=document.querySelector(".cms-map-facade[data-map-embed]");if(!m)return;const load=()=>{if(m.dataset.loaded)return;m.dataset.loaded="1";const f=document.createElement("iframe");f.className="cmf";f.src=m.dataset.mapEmbed||"";f.title=m.dataset.mapTitle||"Location map";f.loading="lazy";f.referrerPolicy="no-referrer-when-downgrade";const s=m.querySelector(".ms");if(s)s.replaceChildren(f);const b=m.querySelector(".mb");if(b)b.remove()};m.addEventListener("click",e=>{if(e.target.closest("a.ca"))return;if(e.target.closest(".mb")){e.preventDefault();load()}});if("IntersectionObserver"in window){const o=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){o.disconnect();load()}},{threshold:0.15});o.observe(m)}else load()})();`;
+
+const MAP_HYDRATION_CSP_HASH = "sha256-q+G54Rw+dj1gl+sVl/qC+61mTIQwIXz0qiL0+FJSxrE=";
+
 function buildCsp(opts: {
   readonly needsMapFrame: boolean;
+  readonly hasMapFacade: boolean;
   readonly allowFrameAncestorSelf: boolean;
 }): string {
   const parts = [
@@ -120,7 +125,10 @@ function buildCsp(opts: {
     "form-action 'self'",
     opts.allowFrameAncestorSelf ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
   ];
-  if (opts.needsMapFrame) {
+  if (opts.hasMapFacade) {
+    parts.push(`script-src '${MAP_HYDRATION_CSP_HASH}'`);
+  }
+  if (opts.needsMapFrame || opts.hasMapFacade) {
     parts.push("frame-src https://www.google.com");
   }
   return parts.join("; ");
@@ -322,6 +330,7 @@ export function createSite(contentText: string): Site {
     readonly jsonLdBlocks: readonly string[];
     readonly theme: CompiledTheme;
     readonly enableSelfHostedFonts: boolean;
+    readonly hasMapFacade?: boolean;
   }): string {
     const stylesheet = compileStylesheet(input.theme, {
       enableSelfHostedFonts: input.enableSelfHostedFonts,
@@ -335,8 +344,27 @@ export function createSite(contentText: string): Site {
       type: input.type,
       noindex: input.noindex,
     });
-    const bodyAttrs = `data-header="${escapeHtml(input.theme.layout.headerStyle)}" data-footer="${escapeHtml(input.theme.layout.footerStyle)}" data-section-rule="${escapeHtml(input.theme.layout.sectionRule)}"`;
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${meta}${allPreloads}<style>${stylesheet.css}</style>${input.jsonLdBlocks.join("")}</head><body ${bodyAttrs}><a class="cms-skip" href="#main">Skip to main content</a>${input.headerHtml}<main id="main">${input.mainHtml}</main>${input.footerHtml}</body></html>`;
+    const bodyClasses = [
+      input.theme.layout.headerStyle === "editorial-split"
+        ? "hes"
+        : input.theme.layout.headerStyle === "minimal-bar"
+          ? "hmb"
+          : input.theme.layout.headerStyle === "centered"
+            ? "hct"
+            : "",
+      input.theme.layout.footerStyle === "compact" ? "fcp" : "",
+      input.theme.layout.sectionRule === "hairline"
+        ? "srh"
+        : input.theme.layout.sectionRule === "band-contrast"
+          ? "srb"
+          : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const bodyClassAttr = bodyClasses === "" ? "" : `class="${bodyClasses}" `;
+    const bodyAttrs = `${bodyClassAttr}data-header="${escapeHtml(input.theme.layout.headerStyle)}" data-footer="${escapeHtml(input.theme.layout.footerStyle)}" data-section-rule="${escapeHtml(input.theme.layout.sectionRule)}"`;
+    const mapScript = input.hasMapFacade === true ? `<script>${MAP_HYDRATION_SCRIPT}</script>` : "";
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${meta}${allPreloads}<style>${stylesheet.css}</style>${input.jsonLdBlocks.join("")}</head><body ${bodyAttrs}><a class="cms-skip" href="#main">Skip to main content</a>${input.headerHtml}<main id="main">${input.mainHtml}</main>${input.footerHtml}${mapScript}</body></html>`;
     return minifyHtml(html);
   }
 
@@ -345,7 +373,7 @@ export function createSite(contentText: string): Site {
     url: URL,
     theme: CompiledTheme,
     opts?: SiteRenderOptions,
-  ): { readonly html: string; readonly needsMapFrame: boolean } {
+  ): { readonly html: string; readonly needsMapFrame: boolean; readonly hasMapFacade: boolean } {
     const ctx: RenderContext = {
       siteName: content.site.name ?? "Site",
       tagline: content.site.tagline ?? "",
@@ -361,6 +389,7 @@ export function createSite(contentText: string): Site {
       preloads: [],
       h1Emitted: false,
       needsMapFrame: false,
+      hasMapFacade: false,
     };
 
     const sectionsHtml = page.sections
@@ -388,9 +417,10 @@ export function createSite(contentText: string): Site {
       jsonLdBlocks,
       theme,
       enableSelfHostedFonts: opts?.enableSelfHostedFonts ?? false,
+      hasMapFacade: ctx.hasMapFacade,
     });
 
-    return { html, needsMapFrame: ctx.needsMapFrame };
+    return { html, needsMapFrame: ctx.needsMapFrame, hasMapFacade: ctx.hasMapFacade };
   }
 
   function renderPostPage(slug: string, url: URL, opts?: SiteRenderOptions): string | null {
@@ -419,6 +449,7 @@ export function createSite(contentText: string): Site {
       preloads: [],
       h1Emitted: true,
       needsMapFrame: false,
+      hasMapFacade: false,
     };
 
     const mainHtml = `<section data-surface="default" data-variant="article"><div class="cw"><article class="cpr"><p class="ce">Article · ${escapeHtml(entry.published ?? "")}</p><h1>${escapeHtml(entry.title ?? slug)}</h1><p class="cl">${escapeHtml(entry.summary ?? "")}</p>${bodyHtml}</article></div></section>`;
@@ -530,6 +561,74 @@ export function createSite(contentText: string): Site {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${escapeHtml(bg)}"/><rect x="0" y="0" width="1200" height="8" fill="${escapeHtml(primary)}"/><rect x="48" y="48" width="1104" height="534" rx="${radius}" fill="none" stroke="${escapeHtml(border)}" stroke-width="1.5"/><rect x="88" y="96" width="60" height="60" rx="${radius === 0 ? 0 : 12}" fill="${escapeHtml(primary)}"/><text x="118" y="128" text-anchor="middle" dominant-baseline="central" font-family="${headingFamily}" font-size="32" font-weight="700" fill="${escapeHtml(primaryFg)}">${escapeHtml(initial)}</text><rect x="88" y="192" width="56" height="4" fill="${escapeHtml(accent)}"/>${titleSvg}${descSvg}<line x1="88" y1="518" x2="1112" y2="518" stroke="${escapeHtml(border)}" stroke-width="1"/><text x="88" y="556" font-family="ui-monospace,Menlo,monospace" font-size="20" fill="${escapeHtml(muted)}">${escapeHtml(metaRight)}</text></svg>`;
   }
 
+  function renderMapSvg(): string {
+    const b = content.business;
+    const land = colorToHex(compiledTheme?.palette.muted, "#edece6");
+    const block = colorToHex(compiledTheme?.palette.background, "#f7f6f2");
+    const road = colorToHex(compiledTheme?.palette.card, "#ffffff");
+    const roadLine = colorToHex(compiledTheme?.palette.border, "#d6d4cc");
+    const primary = colorToHex(compiledTheme?.palette.primary, "#2563eb");
+    const primaryFg = colorToHex(compiledTheme?.palette.primaryForeground, "#ffffff");
+    const fg = colorToHex(compiledTheme?.palette.foreground, "#18181b");
+    const muted = colorToHex(compiledTheme?.palette.mutedForeground, "#5c5b57");
+    const cityLabel = b
+      ? `${b.address.city}, ${b.address.region}`
+      : (content.site.name ?? "Location");
+    const streetLabel = b ? b.address.street : "";
+    const coordLabel = b?.geo
+      ? `${Math.abs(b.geo.lat).toFixed(4)}° ${b.geo.lat >= 0 ? "N" : "S"}, ${Math.abs(b.geo.lng).toFixed(4)}° ${b.geo.lng >= 0 ? "E" : "W"}`
+      : cityLabel;
+
+    const roadName = streetLabel ? streetLabel.replace(/^\d+\s+/, "").replace(/,.*$/, "") : "";
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440">
+<rect width="800" height="440" fill="${escapeHtml(land)}"/>
+<path d="M-20 336 Q180 288 330 338 T680 318 L820 344 L820 460 L-20 460 Z" fill="${escapeHtml(primary)}" fill-opacity="0.1"/>
+<path d="M40 35 L210 20 L255 150 L90 175 Z" fill="#4f7c58" fill-opacity="0.1"/>
+<path d="M560 40 L760 25 L780 185 L590 165 Z" fill="#4f7c58" fill-opacity="0.09"/>
+<g fill="${escapeHtml(block)}" opacity="0.88">
+  <rect x="76" y="74" width="112" height="62" rx="4"/>
+  <rect x="218" y="66" width="134" height="72" rx="4"/>
+  <rect x="406" y="54" width="128" height="82" rx="4"/>
+  <rect x="570" y="64" width="144" height="70" rx="4"/>
+  <rect x="92" y="176" width="98" height="84" rx="4"/>
+  <rect x="224" y="174" width="126" height="88" rx="4"/>
+  <rect x="408" y="172" width="124" height="90" rx="4"/>
+  <rect x="568" y="174" width="148" height="82" rx="4"/>
+  <rect x="222" y="294" width="130" height="76" rx="4"/>
+  <rect x="410" y="294" width="132" height="76" rx="4"/>
+</g>
+<g stroke="${escapeHtml(roadLine)}" stroke-linecap="round" fill="none">
+  <path d="M0 156 L800 152" stroke-width="14"/>
+  <path d="M0 278 L800 274" stroke-width="10"/>
+  <path d="M204 0 L198 440" stroke-width="10"/>
+  <path d="M378 0 L386 440" stroke-width="16"/>
+  <path d="M550 0 L554 440" stroke-width="10"/>
+  <path d="M62 0 L74 440" stroke-width="7"/>
+  <path d="M726 0 L718 440" stroke-width="8"/>
+  <path d="M0 54 L800 46" stroke-width="7"/>
+</g>
+<g stroke="${escapeHtml(road)}" stroke-linecap="round" fill="none">
+  <path d="M0 156 L800 152" stroke-width="11"/>
+  <path d="M0 278 L800 274" stroke-width="8"/>
+  <path d="M204 0 L198 440" stroke-width="8"/>
+  <path d="M378 0 L386 440" stroke-width="13"/>
+  <path d="M550 0 L554 440" stroke-width="8"/>
+  <path d="M62 0 L74 440" stroke-width="5"/>
+  <path d="M726 0 L718 440" stroke-width="6"/>
+  <path d="M0 54 L800 46" stroke-width="5"/>
+</g>${roadName ? `\n<text x="585" y="156" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="${escapeHtml(muted)}" opacity="0.8">${escapeHtml(roadName.toUpperCase())}</text>` : ""}
+<circle cx="384" cy="206" r="88" fill="${escapeHtml(primary)}" fill-opacity="0.08" stroke="${escapeHtml(primary)}" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="5 5"/>
+<circle cx="384" cy="206" r="36" fill="${escapeHtml(primary)}" fill-opacity="0.14"/>
+<ellipse cx="384" cy="212" rx="14" ry="5" fill="#000000" fill-opacity="0.2"/>
+<path d="M384 150 C366 150 352 164 352 182 C352 204 384 214 384 214 C384 214 416 204 416 182 C416 164 402 150 384 150 Z" fill="${escapeHtml(primary)}" stroke="${escapeHtml(road)}" stroke-width="3"/>
+<circle cx="384" cy="181" r="10" fill="${escapeHtml(primaryFg)}"/>
+<rect x="20" y="20" width="286" height="58" rx="10" fill="${escapeHtml(road)}" fill-opacity="0.96" stroke="${escapeHtml(roadLine)}" stroke-width="1"/>
+<text x="36" y="45" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="700" fill="${escapeHtml(fg)}">${escapeHtml(streetLabel || cityLabel)}</text>
+<text x="36" y="64" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="${escapeHtml(muted)}">${escapeHtml(coordLabel)}</text>
+</svg>`;
+  }
+
   function htmlResponse(
     request: Request,
     html: string,
@@ -539,6 +638,7 @@ export function createSite(contentText: string): Site {
       readonly isPreview: boolean;
       readonly hasDynamicQuery: boolean;
       readonly needsMapFrame: boolean;
+      readonly hasMapFacade?: boolean;
       readonly allowFrameAncestorSelf: boolean;
       readonly pageNoindex: boolean;
     },
@@ -553,6 +653,7 @@ export function createSite(contentText: string): Site {
       "content-type": "text/html; charset=utf-8",
       "content-security-policy": buildCsp({
         needsMapFrame: opts.needsMapFrame,
+        hasMapFacade: opts.hasMapFacade === true,
         allowFrameAncestorSelf: opts.allowFrameAncestorSelf,
       }),
       "x-content-type-options": "nosniff",
@@ -647,6 +748,17 @@ export function createSite(contentText: string): Site {
         });
       }
 
+      if (url.pathname === "/map.svg") {
+        return new Response(renderMapSvg(), {
+          status: 200,
+          headers: {
+            "content-type": "image/svg+xml; charset=utf-8",
+            "cache-control": isPreview ? "no-store" : "public, max-age=86400",
+            "x-content-type-options": "nosniff",
+          },
+        });
+      }
+
       const hasDynamicQuery =
         url.searchParams.has("submitted") ||
         url.searchParams.has("error") ||
@@ -679,6 +791,7 @@ export function createSite(contentText: string): Site {
             isPreview,
             hasDynamicQuery,
             needsMapFrame: rendered.needsMapFrame,
+            hasMapFacade: rendered.hasMapFacade,
             allowFrameAncestorSelf,
             pageNoindex: page.noindex === true,
           });
@@ -719,6 +832,7 @@ export function createSite(contentText: string): Site {
                 preloads: [],
                 h1Emitted: true,
                 needsMapFrame: false,
+                hasMapFacade: false,
               }),
               footerHtml: renderFooter({
                 siteName: content.site.name ?? "Site",
@@ -730,6 +844,7 @@ export function createSite(contentText: string): Site {
                 preloads: [],
                 h1Emitted: true,
                 needsMapFrame: false,
+                hasMapFacade: false,
               }),
               preloads: [],
               jsonLdBlocks: [],

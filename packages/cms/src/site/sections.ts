@@ -25,6 +25,7 @@ export interface RenderContext {
   readonly preloads: string[];
   h1Emitted: boolean;
   needsMapFrame: boolean;
+  hasMapFacade: boolean;
 }
 
 export function escapeHtml(text: unknown): string {
@@ -161,6 +162,19 @@ const VARIANT_CLASS: Readonly<Record<string, string>> = {
   "case-study": "vlg",
 };
 
+const SURFACE_CLASS: Readonly<Record<string, string>> = {
+  default: "sfb",
+  muted: "sfm",
+  dark: "sfd",
+  primary: "sfp",
+  accent: "sfa",
+};
+
+const SPACING_CLASS: Readonly<Record<string, string>> = {
+  tight: "spt",
+  generous: "spg",
+};
+
 function sectionAttrs(
   section: Section,
   index: number,
@@ -172,7 +186,15 @@ function sectionAttrs(
   const spacing =
     section.spacing === undefined ? "" : ` data-spacing="${escapeHtml(section.spacing)}"`;
   const align = section.align === undefined ? "" : ` data-align="${escapeHtml(section.align)}"`;
-  const classes = [extraClass, VARIANT_CLASS[variant]].filter(Boolean).join(" ");
+  const classes = [
+    extraClass,
+    SURFACE_CLASS[surface],
+    VARIANT_CLASS[variant],
+    section.spacing === undefined ? undefined : SPACING_CLASS[section.spacing],
+    section.align === "center" ? "alc" : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const classAttr = classes === "" ? "" : ` class="${classes}"`;
   return `${idAttr}${classAttr} data-surface="${escapeHtml(surface)}" data-variant="${escapeHtml(variant)}"${spacing}${align} data-cms-section-index="${index}" data-cms-section-type="${escapeHtml(section.type)}"`;
 }
@@ -322,7 +344,7 @@ export function renderFooter(ctx: RenderContext): string {
     .map((link) => `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`)
     .join("");
 
-  return `<footer><div class="cw"><div class="cfg">${brandBlock}${columnsHtml}</div><div class="cfbt cb"><p>© ${year} ${escapeHtml(business?.legalName ?? ctx.siteName)}. All rights reserved.</p><div class="cr">${legalLinks}</div></div></div></footer>`;
+  return `<footer class="ft"><div class="cw"><div class="cfg">${brandBlock}${columnsHtml}</div><div class="cfbt cb"><p>© ${year} ${escapeHtml(business?.legalName ?? ctx.siteName)}. All rights reserved.</p><div class="cr">${legalLinks}</div></div></div></footer>`;
 }
 
 // --- 11 Section Renderers ---
@@ -413,7 +435,7 @@ function renderIntro(
   const statHtml =
     section.statCallout === undefined
       ? ""
-      : `<div class="cd" style="width:fit-content;margin-top:.5rem"><span class="csv">${escapeHtml(section.statCallout.value)}</span><span class="cm csm">${escapeHtml(section.statCallout.label)}</span></div>`;
+      : `<div class="cis"><span class="csv">${escapeHtml(section.statCallout.value)}</span><span class="cm csm">${escapeHtml(section.statCallout.label)}</span></div>`;
   const ctaHtml =
     section.cta === undefined
       ? ""
@@ -479,11 +501,11 @@ function renderServices(
           ? ""
           : `<div style="margin-top:auto;padding-top:.5rem"><a class="bt bg" href="${escapeHtml(item.href)}">Explore ${escapeHtml(item.title)} →</a></div>`;
 
-      return `<article class="cd">${mediaHtml}${topMeta}<${cardTag}${cardHeadingCls} data-cms-field="items[${i}].title">${escapeHtml(item.title)}</${cardTag}><p class="cm" data-cms-field="items[${i}].summary">${escapeHtml(item.summary)}</p>${featuresHtml}${linkHtml}</article>`;
+      return `<article class="cd">${mediaHtml}<div class="cc">${topMeta}<${cardTag}${cardHeadingCls} data-cms-field="items[${i}].title">${escapeHtml(item.title)}</${cardTag}><p class="cm" data-cms-field="items[${i}].summary">${escapeHtml(item.summary)}</p>${featuresHtml}${linkHtml}</div></article>`;
     })
     .join("");
 
-  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="${gridClass}">${cards}</div></div></section>`;
+  return `<section${sectionAttrs(section, index, "csc", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="${gridClass}">${cards}</div></div></section>`;
 }
 
 function renderProofBand(
@@ -542,7 +564,7 @@ function renderReviews(
     })
     .join("");
 
-  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.ratingSummary, index === 0)}<div class="${gridClass}">${cards}</div></div></section>`;
+  return `<section${sectionAttrs(section, index, "crw", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.ratingSummary, index === 0)}<div class="${gridClass}">${cards}</div></div></section>`;
 }
 
 function renderValues(
@@ -612,7 +634,7 @@ function renderFaq(
     )
     .join("");
 
-  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="cg">${itemsHtml}</div></div></section>`;
+  return `<section${sectionAttrs(section, index, "cfq", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="cg">${itemsHtml}</div></div></section>`;
 }
 
 function renderCtaBand(
@@ -727,7 +749,7 @@ function renderContact(
   if (business !== undefined) {
     const telHref = `tel:${business.phone.replace(/[^\d+]/g, "")}`;
     infoCards.push(
-      `<div class="cd"><${infoTag}${infoHeadingCls}>Direct contact</${infoTag}><div class="cc" style="gap:.1rem"><a class="cph" href="${escapeHtml(telHref)}">${escapeHtml(business.phone)}</a><a href="mailto:${escapeHtml(business.email)}">${escapeHtml(business.email)}</a></div><p class="cm">${escapeHtml(business.address.street)}, ${escapeHtml(business.address.city)}, ${escapeHtml(business.address.region)} ${escapeHtml(business.address.postalCode)}</p></div>`,
+      `<div class="ci2"><${infoTag}${infoHeadingCls}>Direct contact</${infoTag}><div class="cc" style="gap:.1rem"><a class="cph" href="${escapeHtml(telHref)}">${escapeHtml(business.phone)}</a><a href="mailto:${escapeHtml(business.email)}">${escapeHtml(business.email)}</a></div><p class="cm">${escapeHtml(business.address.street)}, ${escapeHtml(business.address.city)}, ${escapeHtml(business.address.region)} ${escapeHtml(business.address.postalCode)}</p></div>`,
     );
 
     if (section.showHours !== false && business.hours.length > 0) {
@@ -738,13 +760,13 @@ function renderContact(
         )
         .join("");
       infoCards.push(
-        `<div class="cd"><${infoTag}${infoHeadingCls}>Hours</${infoTag}><ul class="cli">${hoursList}</ul></div>`,
+        `<div class="ci2"><${infoTag}${infoHeadingCls}>Hours</${infoTag}><ul class="cli">${hoursList}</ul></div>`,
       );
     }
 
     if (section.showServiceAreas !== false && business.serviceAreas.length > 0) {
       infoCards.push(
-        `<div class="cd"><${infoTag}${infoHeadingCls}>Service areas</${infoTag}><div class="cr">${business.serviceAreas.map((area) => `<span class="cbg">${escapeHtml(area)}</span>`).join("")}</div></div>`,
+        `<div class="ci2"><${infoTag}${infoHeadingCls}>Service areas</${infoTag}><div class="cr">${business.serviceAreas.map((area) => `<span class="cbg">${escapeHtml(area)}</span>`).join("")}</div></div>`,
       );
     }
 
@@ -752,15 +774,17 @@ function renderContact(
       const addressLabel =
         section.mapAddressLabel ??
         `${business.address.street}, ${business.address.city}, ${business.address.region} ${business.address.postalCode}`;
+      const mapsSearchHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressLabel)}`;
       if (ctx.showMapIframe === true) {
         ctx.needsMapFrame = true;
-        const mapsSearchHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressLabel)}`;
         infoCards.push(
-          `<figure id="contact-map" class="cm2"><iframe class="cmf" title="Map showing ${escapeHtml(addressLabel)}" src="${escapeHtml(business.mapEmbedUrl)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><figcaption class="cb csm"><span class="cm">${escapeHtml(addressLabel)}</span><a class="ca" href="${escapeHtml(mapsSearchHref)}" target="_blank" rel="noopener">Open in Google Maps ↗</a></figcaption></figure>`,
+          `<figure id="contact-map" class="cms-map-facade"><iframe class="cmf" title="Map showing ${escapeHtml(addressLabel)}" src="${escapeHtml(business.mapEmbedUrl)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><figcaption class="cb csm"><span class="cm">${escapeHtml(addressLabel)}</span><a class="cml" href="${escapeHtml(mapsSearchHref)}" target="_blank" rel="noopener">Open in Google Maps ↗</a></figcaption></figure>`,
         );
       } else {
+        ctx.hasMapFacade = true;
+        const staticSrc = business.mapStaticUrl ?? "/map.svg";
         infoCards.push(
-          `<div id="contact-map" class="cms-map-facade"><p class="ce">Location map</p><${infoTag}${infoHeadingCls}>${escapeHtml(addressLabel)}</${infoTag}><p class="cm csm">Map loads only when you ask — keeping this page fast and tracker-free.</p><a class="bt b1" href="${escapeHtml(ctx.pathname)}?map=1#contact-map">Load interactive map</a></div>`,
+          `<figure id="contact-map" class="cms-map-facade" data-map-embed="${escapeHtml(business.mapEmbedUrl)}" data-map-title="Map showing ${escapeHtml(addressLabel)}"><div class="ms"><img src="${escapeHtml(staticSrc)}" alt="Static map showing ${escapeHtml(addressLabel)}" width="800" height="440" loading="lazy" decoding="async"><a class="bt mb" href="${escapeHtml(ctx.pathname)}?map=1#contact-map">Load interactive map</a></div><figcaption class="cb csm"><span class="cm">${escapeHtml(addressLabel)}</span><a class="cml" href="${escapeHtml(mapsSearchHref)}" target="_blank" rel="noopener">Open in Google Maps ↗</a></figcaption></figure>`,
         );
       }
     }

@@ -355,7 +355,7 @@ describe("content routing, link validation, and structured site renderer", () =>
     expect(await ogRes.text()).toContain("<svg");
   });
 
-  it("renders click-to-load map facade with zero iframe on initial load, and scopes frame-src only on ?map=1", async () => {
+  it("renders static map image with IntersectionObserver progressive upgrade, strict CSP hash, and ?map=1 server fallback", async () => {
     const compiled = siteContent({
       "content/site/site.md": SITE_MD,
       "content/business.json": BUSINESS_JSON,
@@ -369,12 +369,22 @@ describe("content routing, link validation, and structured site renderer", () =>
 
     const initial = await site.fetch(new Request("https://alderpine.example/contact"), ENV);
     expect(initial.status).toBe(200);
-    expect(initial.headers.get("content-security-policy")).not.toContain("frame-src");
+    const initialCsp = initial.headers.get("content-security-policy") ?? "";
+    expect(initialCsp).toContain("script-src 'sha256-");
+    expect(initialCsp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+    expect(initialCsp).toContain("frame-src https://www.google.com");
     const initialHtml = await initial.text();
     expect(initialHtml).not.toContain("<iframe");
+    expect(initialHtml).toContain('src="/map.svg"');
+    expect(initialHtml).toContain("IntersectionObserver");
     expect(initialHtml).toContain("Load interactive map");
     expect(initialHtml).toContain('action="/leads"');
     expect(initialHtml).toContain('name="company_website"');
+
+    const mapSvg = await site.fetch(new Request("https://alderpine.example/map.svg"), ENV);
+    expect(mapSvg.status).toBe(200);
+    expect(mapSvg.headers.get("content-type")).toContain("image/svg+xml");
+    expect(await mapSvg.text()).toContain("<svg");
 
     const withMap = await site.fetch(new Request("https://alderpine.example/contact?map=1"), ENV);
     expect(withMap.status).toBe(200);
