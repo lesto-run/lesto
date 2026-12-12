@@ -16,9 +16,54 @@ export const CODE_DEPLOY_FREEZE_MS = 10 * 60_000;
 
 export const EDITABLE_ROOT = "content/";
 export const EDITABLE_EXTENSION = ".md";
+export const JSON_EXTENSION = ".json";
 export const POSTS_DIR = "content/posts/";
+export const PAGES_DIR = "content/pages/";
 export const SITE_FILE = "content/site/site.md";
+export const BUSINESS_FILE = "content/business.json";
+export const THEME_FILE = "content/theme.json";
+export const NAV_FILE = "content/nav.json";
 export const MAX_FILE_BYTES = 200_000;
+export const MAX_PAGE_DEPTH = 3;
+
+export const CONTROL_PATH_PREFIXES: readonly string[] = [
+  "/mcp",
+  "/authorize",
+  "/oauth/",
+  "/.well-known/oauth-",
+  "/admin/",
+  "/api/",
+  "/review/",
+  "/setup",
+  "/passkeys/",
+  "/recover",
+  "/studio",
+  "/upload/",
+];
+
+// First path segments reserved by the control plane or built-in site routes; page routes cannot collide with these.
+export const RESERVED_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
+  "mcp",
+  "authorize",
+  "oauth",
+  ".well-known",
+  "admin",
+  "api",
+  "review",
+  "setup",
+  "passkeys",
+  "recover",
+  "studio",
+  "upload",
+  "posts",
+  "media",
+  "fonts",
+  "leads",
+  "sitemap.xml",
+  "robots.txt",
+  "og.svg",
+  "_speculation.json",
+]);
 
 export const MAX_VERSION_MESSAGE_CHARS = 100;
 export const PLAN_ID_BYTES = 16;
