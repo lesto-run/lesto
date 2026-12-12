@@ -2,7 +2,6 @@ import type { PlanView } from "@lesto/cms";
 import { LestoError } from "@lesto/errors";
 
 import type { Assistant, AssistantInput, Decision } from "../src/assistant";
-import { hmacSha256Hex } from "../src/crypto";
 import type { ChannelSettingName } from "../src/settings";
 import type { ChannelSite, WaitUntil } from "../src/worker";
 import { SqliteD1 } from "./sqlite-d1";
@@ -10,7 +9,6 @@ import { SqliteD1 } from "./sqlite-d1";
 export const ORIGIN = "https://site.example.test";
 export const GOOD_PASSKEY = { id: "pinned", response: { clientDataJSON: "x" } };
 export const SENDBLUE_SECRET = "sendblue-webhook-secret";
-export const SLACK_SECRET = "slack-signing-secret";
 export const DISCORD_APP = "1234567890";
 export const SITE_FILE = "content/site/site.md";
 export const SITE_MD = "---\nname: Corner Bakery\n---\nOpen Saturday 8 to 4.\n";
@@ -149,7 +147,6 @@ export class RecordingFetch {
       headers: new Headers(init?.headers),
       body: typeof init?.body === "string" ? init.body : "",
     });
-    if (input.includes("slack.com")) return Response.json({ ok: true });
     if (input.endsWith("/users/@me/channels")) return Response.json({ id: "dm-1" });
     return Response.json({ status: "QUEUED" });
   };
@@ -199,8 +196,6 @@ export async function configureAll(db: D1Database, discordPublicKeyHex: string):
   await putSetting(db, "SENDBLUE_API_KEY_ID", "key-id");
   await putSetting(db, "SENDBLUE_API_SECRET", "key-secret");
   await putSetting(db, "SENDBLUE_FROM_NUMBER", "+15550001111");
-  await putSetting(db, "SLACK_SIGNING_SECRET", SLACK_SECRET);
-  await putSetting(db, "SLACK_BOT_TOKEN", "xoxb-test");
   await putSetting(db, "DISCORD_PUBLIC_KEY", discordPublicKeyHex);
   await putSetting(db, "DISCORD_APPLICATION_ID", DISCORD_APP);
   await putSetting(db, "DISCORD_BOT_TOKEN", "discord-bot-token");
@@ -225,36 +220,6 @@ export function sendblueRequest(
       is_outbound: false,
       service: "iMessage",
     }),
-  });
-}
-
-export async function slackRequest(
-  text: string,
-  nowMs: number,
-  options: { user?: string; eventId?: string; secret?: string; timestamp?: number } = {},
-): Promise<Request> {
-  const body = JSON.stringify({
-    type: "event_callback",
-    team_id: "T1",
-    event_id: options.eventId ?? `Ev${crypto.randomUUID()}`,
-    event: {
-      type: "message",
-      channel_type: "im",
-      user: options.user ?? "U1",
-      text,
-      channel: "D1",
-    },
-  });
-  const timestamp = String(options.timestamp ?? Math.floor(nowMs / 1000));
-  const signature = `v0=${await hmacSha256Hex(options.secret ?? SLACK_SECRET, `v0:${timestamp}:${body}`)}`;
-  return new Request(`${ORIGIN}/channels/slack`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-slack-request-timestamp": timestamp,
-      "x-slack-signature": signature,
-    },
-    body,
   });
 }
 

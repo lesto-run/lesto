@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { parseDecision, workersAiAssistant, type AiBinding } from "../src/assistant";
-import { ORIGIN, SITE_FILE, sendblueRequest, slackRequest } from "./fakes";
+import { ORIGIN, SITE_FILE, sendblueRequest } from "./fakes";
 import { harness, type Harness } from "./harness";
 
 const OWNER_PHONE = "+15557654321";
@@ -96,15 +96,6 @@ test("the model's model setting comes from D1, so it changes without a deploy", 
   ).run();
   await text(h, "change the hours");
   assert.equal(h.settingsSeen.at(-1)?.CHANNELS_MODEL, "@cf/x/y");
-});
-
-test("a Slack pairing is per workspace user, and the reply goes to the DM channel", async () => {
-  const h = await harness();
-  await h.send(await slackRequest(`pair ${await h.pairingCode()}`, h.clock, { user: "U9" }));
-  const sent = h.outbound.sent.at(-1);
-  assert.equal(sent?.url, "https://slack.com/api/chat.postMessage");
-  assert.equal(sent?.headers.get("authorization"), "Bearer xoxb-test");
-  assert.equal(JSON.parse(sent?.body ?? "{}").channel, "D1");
 });
 
 test("a Discord reply edits the deferred response, with the interaction token in the path only", async () => {

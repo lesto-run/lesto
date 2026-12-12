@@ -3,7 +3,6 @@ import { isLestoError } from "@lesto/errors";
 
 import { discordAdapter } from "./adapters/discord";
 import { sendblueAdapter } from "./adapters/sendblue";
-import { slackAdapter } from "./adapters/slack";
 import { DEFAULT_MODEL, workersAiAssistant, type AiBinding, type Assistant } from "./assistant";
 import { Conversation } from "./conversation";
 import { randomToken } from "./crypto";
@@ -119,7 +118,6 @@ export function channelsFetch<E extends ChannelsEnv, R extends Request, C extend
     options.log ?? ((event: Record<string, unknown>) => console.log(JSON.stringify(event)));
   const adapters: Readonly<Record<ChannelKind, ChannelAdapter>> = {
     sendblue: sendblueAdapter(fetcher),
-    slack: slackAdapter(fetcher),
     discord: discordAdapter(fetcher),
   };
 
