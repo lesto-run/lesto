@@ -562,6 +562,8 @@
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "1.4.2",
         "@lesto/errors": "workspace:*",
+        "@lesto/mail": "workspace:*",
+        "@lesto/seo": "workspace:*",
         "@modelcontextprotocol/sdk": "1.32.2",
         "@simplewebauthn/server": "14.2.0",
         "marked": "15.0.12",

@@ -54,6 +54,9 @@ const KEPT_BINDING_TYPES = [
   "kv_namespace",
   "version_metadata",
   "ai",
+  "r2_bucket",
+  "images",
+  "send_email",
 ];
 
 interface ApiEnvelope<T> {
