@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { signalSignatureValid } from "../src/adapters/signal";
-import { forwardSignalEvent, runSignalBridge, SseParser } from "../src/signal-bridge";
+import {
+  FIRST_CONNECT_EVENT_ID,
+  forwardSignalEvent,
+  runSignalBridge,
+  SseParser,
+} from "../src/signal-bridge";
 
 const NOW = Date.parse("2026-12-11T12:00:00Z");
 const SITE = "https://site.example.test";
@@ -120,6 +125,59 @@ test("after the event stream drops, the bridge reconnects from the last event it
     },
     controller.signal,
   );
-  assert.deepEqual(lastEventIds, [null, "run-7"]);
+  assert.deepEqual(lastEventIds, [FIRST_CONNECT_EVENT_ID, "run-7"]);
   assert.equal(site.calls.filter((call) => call.url.endsWith("/channels/signal")).length, 1);
+});
+
+test("a site that fails for a moment gets the message again, so the owner's message is not lost", async () => {
+  const site = recorder(["Planned: …"]);
+  let failures = 1;
+  const sent = await forwardSignalEvent(EVENT, {
+    daemonUrl: DAEMON,
+    siteOrigin: SITE,
+    secret: SECRET,
+    sleep: async () => undefined,
+    fetch: async (url, init) => {
+      if (url.endsWith("/channels/signal") && failures-- > 0)
+        return new Response("busy", { status: 503 });
+      return site.fetch(url, init);
+    },
+  });
+  assert.equal(sent, 1);
+  assert.equal(site.calls.filter((call) => call.url.endsWith("/api/v1/rpc")).length, 1);
+});
+
+test("a reply signal-cli fails to send once is sent again", async () => {
+  const site = recorder(["Planned: …"]);
+  let failures = 1;
+  const sent = await forwardSignalEvent(EVENT, {
+    daemonUrl: DAEMON,
+    siteOrigin: SITE,
+    secret: SECRET,
+    sleep: async () => undefined,
+    fetch: async (url, init) => {
+      if (url.endsWith("/api/v1/rpc") && failures-- > 0)
+        return Response.json({ jsonrpc: "2.0", error: { message: "rate limited" } });
+      return site.fetch(url, init);
+    },
+  });
+  assert.equal(sent, 1);
+});
+
+test("the bridge sends the site only what it reads, not names, quotes or contacts from the envelope", async () => {
+  const { calls, fetch } = recorder([]);
+  const rich = JSON.stringify({
+    account: "+15550002222",
+    envelope: {
+      sourceUuid: "uuid-owner",
+      sourceNumber: "+15557654321",
+      sourceName: "Owner Name",
+      timestamp: 1,
+      dataMessage: { message: "hi", quote: { text: "secret quote" } },
+    },
+  });
+  await forwardSignalEvent(rich, { daemonUrl: DAEMON, siteOrigin: SITE, secret: SECRET, fetch });
+  const posted = String(calls[0]?.init?.body);
+  assert.doesNotMatch(posted, /Owner Name|secret quote/);
+  assert.match(posted, /"message":"hi"/);
 });

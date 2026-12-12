@@ -1,10 +1,12 @@
 import { constantTimeEqual, hmacSha256Hex } from "../crypto";
 import type { ChannelSettings } from "../settings";
+import { SEEN_MESSAGE_TTL_MS } from "../store";
 import { refused, type ChannelAdapter, type Received } from "../types";
 
 export const SIGNAL_TIMESTAMP_HEADER = "x-signal-bridge-timestamp";
 export const SIGNAL_SIGNATURE_HEADER = "x-signal-bridge-signature";
 export const SIGNAL_MAX_SKEW_SECONDS = 5 * 60;
+export const SIGNAL_MAX_MESSAGE_AGE_MS = SEEN_MESSAGE_TTL_MS / 2;
 const MAX_BODY_BYTES = 64_000;
 
 interface SignalEvent {
@@ -78,7 +80,8 @@ export function signalAdapter(): ChannelAdapter {
         typeof message !== "string" ||
         message.trim() === "" ||
         typeof sender !== "string" ||
-        typeof envelope?.timestamp !== "number"
+        typeof envelope?.timestamp !== "number" ||
+        now - envelope.timestamp > SIGNAL_MAX_MESSAGE_AGE_MS
       )
         return ignored();
       const replies: string[] = [];

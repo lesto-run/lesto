@@ -31,7 +31,7 @@ Why it is built this way, with measurements: [DESIGN.md](./DESIGN.md).
    |---|---|---|
    | Sendblue | `SENDBLUE_API_KEY_ID`, `SENDBLUE_API_SECRET`, `SENDBLUE_FROM_NUMBER`, `SENDBLUE_WEBHOOK_SECRET` | `<site>/channels/sendblue` (set the same secret on the webhook) |
    | Slack | `SLACK_BOT_TOKEN` (`chat:write`, `im:history`), `SLACK_SIGNING_SECRET` | `<site>/channels/slack` (Events API, `message.im`) |
-   | Signal | `SIGNAL_BRIDGE_SECRET` (a random value you make), `SIGNAL_NUMBER` | none: run `SIGNAL_BRIDGE_SECRET=... bun scripts/signal-bridge.ts` next to `signal-cli -a <number> daemon --http` |
+   | Signal | `SIGNAL_BRIDGE_SECRET` (a random value you make), `SIGNAL_NUMBER` | none: register a **separate** Signal number for the site (never your own), run `signal-cli -a <site number> daemon --http 127.0.0.1:8080`, and next to it `SIGNAL_BRIDGE_SECRET=... bun scripts/signal-bridge.ts`. You message the site number from your own Signal. |
    | Discord | `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, optional `DISCORD_BOT_TOKEN` for the "live" notice | `<site>/channels/discord` (Interactions Endpoint URL); register a `/site` command with one string option `text` |
 
    `CHANNELS_MODEL` changes the Workers AI model (default `@cf/meta/llama-3.3-70b-instruct-fp8-fast`).

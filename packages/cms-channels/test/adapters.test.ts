@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { SIGNAL_MAX_MESSAGE_AGE_MS } from "../src/adapters/signal";
 import type { ChannelKind } from "../src/types";
 import { ORIGIN, sendblueRequest, signalRequest, slackRequest } from "./fakes";
-import { harness, type Harness } from "./harness";
+import { harness, START, type Harness } from "./harness";
 
 interface Platform {
   readonly kind: ChannelKind;
@@ -42,13 +43,19 @@ const PLATFORMS: readonly Platform[] = [
   },
 ];
 
+function signalPlatform(): Platform {
+  const signal = PLATFORMS.find((platform) => platform.kind === "signal");
+  if (signal === undefined) throw new Error("PLATFORMS lists no signal entry.");
+  return signal;
+}
+
 const signalTimestamps = new Map<string, number>();
 
 /** Signal's message id is the sender plus its send time, so each test id maps to one stable time. */
 function signalSentAt(id: string): number {
   const known = signalTimestamps.get(id);
   if (known !== undefined) return known;
-  const next = 1_700_000_000_000 + signalTimestamps.size;
+  const next = START + signalTimestamps.size;
   signalTimestamps.set(id, next);
   return next;
 }
@@ -193,7 +200,7 @@ test("a Signal bridge request older than five minutes is refused even with a goo
 
 test("a Signal group message is ignored, so a group member cannot use a paired number's chat", async () => {
   const h = await harness();
-  await pair(h, PLATFORMS[2] as Platform, "owner");
+  await pair(h, signalPlatform(), "owner");
   const { status, replies } = await deliver(
     h,
     await signalRequest("change our Saturday hours to 9 to 2", h.clock, {
@@ -202,6 +209,20 @@ test("a Signal group message is ignored, so a group member cannot use a paired n
     }),
   );
   assert.equal(status, 200);
+  assert.deepEqual(replies, []);
+  assert.deepEqual(h.site.calls, []);
+});
+
+test("a Signal message older than the replay window is ignored, so a replayed daemon buffer cannot run it again", async () => {
+  const h = await harness();
+  await pair(h, signalPlatform(), "owner");
+  const { replies } = await deliver(
+    h,
+    await signalRequest("change our Saturday hours to 9 to 2", h.clock, {
+      from: "owner",
+      sentAt: h.clock - SIGNAL_MAX_MESSAGE_AGE_MS - 1,
+    }),
+  );
   assert.deepEqual(replies, []);
   assert.deepEqual(h.site.calls, []);
 });

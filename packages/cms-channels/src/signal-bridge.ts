@@ -3,6 +3,11 @@ import { SIGNAL_SIGNATURE_HEADER, SIGNAL_TIMESTAMP_HEADER } from "./adapters/sig
 import type { Fetch } from "./types";
 
 export const RECONNECT_PAUSE_MS = 5_000;
+// signal-cli replays its whole buffer for an id it does not know, so the first connect also gets the messages that
+// arrived while the bridge was down; the site drops repeats and messages older than its replay window.
+export const FIRST_CONNECT_EVENT_ID = "0";
+export const DELIVERY_ATTEMPTS = 3;
+export const RETRY_PAUSE_MS = 2_000;
 
 export interface SseEvent {
   readonly id: string | null;
@@ -56,12 +61,33 @@ interface ReceivedEvent {
   readonly envelope?: {
     readonly sourceUuid?: unknown;
     readonly sourceNumber?: unknown;
-    readonly dataMessage?: { readonly message?: unknown };
+    readonly timestamp?: unknown;
+    readonly dataMessage?: { readonly message?: unknown; readonly groupInfo?: unknown };
   };
 }
 
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 // Called through a wrapper, like the Worker code: some runtimes refuse a fetch called off globalThis.
 const globalFetch: Fetch = (input, init) => fetch(input, init);
+
+class RetryableFailure extends Error {
+  override readonly name = "RetryableFailure";
+}
+
+async function withRetries<T>(work: () => Promise<T>, options: SignalBridgeOptions): Promise<T> {
+  const sleep = options.sleep ?? pause;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await work();
+    } catch (error) {
+      const isLastAttempt = attempt >= DELIVERY_ATTEMPTS;
+      const mayRetry = error instanceof RetryableFailure || error instanceof TypeError;
+      if (isLastAttempt || !mayRetry) throw error;
+      await sleep(RETRY_PAUSE_MS * attempt);
+    }
+  }
+}
 
 /** Posts one signal-cli receive event to the site and sends each reply the site returns. Returns the reply count. */
 export async function forwardSignalEvent(
@@ -76,40 +102,58 @@ export async function forwardSignalEvent(
     return 0;
   }
   const envelope = event.envelope;
+  const message = envelope?.dataMessage?.message;
   const recipient =
     typeof envelope?.sourceUuid === "string" ? envelope.sourceUuid : envelope?.sourceNumber;
-  if (typeof envelope?.dataMessage?.message !== "string" || typeof recipient !== "string") return 0;
-  const timestamp = String(Math.floor((options.now ?? Date.now)() / 1000));
-  const answer = await send(`${options.siteOrigin}/channels/signal`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      [SIGNAL_TIMESTAMP_HEADER]: timestamp,
-      [SIGNAL_SIGNATURE_HEADER]: await hmacSha256Hex(options.secret, `${timestamp}.${data}`),
+  if (typeof message !== "string" || typeof recipient !== "string") return 0;
+  const body = JSON.stringify({
+    account: event.account,
+    envelope: {
+      sourceUuid: envelope?.sourceUuid,
+      sourceNumber: envelope?.sourceNumber,
+      timestamp: envelope?.timestamp,
+      dataMessage: { message, groupInfo: envelope?.dataMessage?.groupInfo },
     },
-    body: data,
   });
-  if (!answer.ok) throw new Error(`The site refused the message (${answer.status}).`);
-  const { replies } = (await answer.json()) as { replies?: unknown };
-  const texts = Array.isArray(replies) ? replies.filter((reply) => typeof reply === "string") : [];
-  for (const message of texts) {
-    const sent = await send(`${options.daemonUrl}/api/v1/rpc`, {
+  const texts = await withRetries(async () => {
+    const timestamp = String(Math.floor((options.now ?? Date.now)() / 1000));
+    const answer = await send(`${options.siteOrigin}/channels/signal`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: crypto.randomUUID(),
-        method: "send",
-        params: {
-          ...(typeof event.account === "string" ? { account: event.account } : {}),
-          recipient: [recipient],
-          message,
-        },
-      }),
+      headers: {
+        "content-type": "application/json",
+        [SIGNAL_TIMESTAMP_HEADER]: timestamp,
+        [SIGNAL_SIGNATURE_HEADER]: await hmacSha256Hex(options.secret, `${timestamp}.${body}`),
+      },
+      body,
     });
-    const result = (await sent.json()) as { error?: { message?: string } };
-    if (!sent.ok || result.error !== undefined)
-      throw new Error(`signal-cli did not send the reply: ${result.error?.message ?? sent.status}`);
+    if (answer.status >= 500) throw new RetryableFailure(`The site answered ${answer.status}.`);
+    if (!answer.ok) throw new Error(`The site refused the message (${answer.status}).`);
+    const { replies } = (await answer.json()) as { replies?: unknown };
+    return Array.isArray(replies) ? replies.filter((reply) => typeof reply === "string") : [];
+  }, options);
+  for (const reply of texts) {
+    await withRetries(async () => {
+      const sent = await send(`${options.daemonUrl}/api/v1/rpc`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: crypto.randomUUID(),
+          method: "send",
+          params: {
+            ...(typeof event.account === "string" ? { account: event.account } : {}),
+            recipient: [recipient],
+            message: reply,
+          },
+        }),
+      });
+      if (!sent.ok) throw new RetryableFailure(`signal-cli answered ${sent.status}.`);
+      const result = (await sent.json()) as { error?: { message?: string } };
+      if (result.error !== undefined)
+        throw new RetryableFailure(
+          `signal-cli did not send the reply: ${result.error.message ?? "no reason"}`,
+        );
+    }, options);
   }
   return texts.length;
 }
@@ -123,16 +167,15 @@ export async function runSignalBridge(
   signal: AbortSignal,
 ): Promise<void> {
   const send = options.fetch ?? globalFetch;
-  const sleep =
-    options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const sleep = options.sleep ?? pause;
   const log = options.log ?? ((line: string) => console.log(line));
-  let lastEventId: string | null = null;
+  let lastEventId = FIRST_CONNECT_EVENT_ID;
   while (!signal.aborted) {
     try {
       const stream = await send(`${options.daemonUrl}/api/v1/events`, {
         headers: {
           accept: "text/event-stream",
-          ...(lastEventId === null ? {} : { "last-event-id": lastEventId }),
+          "last-event-id": lastEventId,
         },
         signal,
       });

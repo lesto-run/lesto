@@ -80,10 +80,14 @@ Signal has no official bot API, and Chat SDK's community Signal adapter needs a 
 resumes with `Last-Event-ID` over its last 1,000 events) and JSON-RPC (`/api/v1/rpc`), with no auth and no webhook
 (signal-cli `HttpServerHandler.java`, `SseEventBuffer.java`).
 
-So the owner runs `scripts/signal-bridge.ts` on the machine that runs signal-cli. The bridge reads the local event
+So the owner registers a separate Signal number for the site, never their own (every message to it reaches the
+site, and strangers get the pair-first reply from it), and runs `scripts/signal-bridge.ts` on the machine that runs
+signal-cli on `127.0.0.1`. The bridge reads the local event
 stream, posts each message to `<site>/channels/signal` signed with HMAC-SHA256 of `<unix seconds>.<body>` and the
 `SIGNAL_BRIDGE_SECRET` setting (5-minute window), and sends the replies the site returns in the same response
-through local JSON-RPC. The owner's machine opens no port, and the daemon stays on localhost. The cost is one
+through local JSON-RPC, retrying a failed post or send. It posts only the fields the site reads. The owner's machine
+opens no port to the internet. On start it asks signal-cli to replay its buffer, so messages that arrived while the
+bridge was down still arrive; the site drops repeats and any message older than half its 24-hour replay window. The cost is one
 always-on process the owner runs, beside the Worker; the other channels need none. There is no "live" notice for
 Signal, because the site cannot reach the bridge. Group messages are ignored.
 
