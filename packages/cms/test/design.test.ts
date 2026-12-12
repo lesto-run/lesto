@@ -616,4 +616,13 @@ describe("Self-hosted font catalogue & Worker route handler", () => {
     expect(upstreamRes.status).toBe(200);
     expect(upstreamRes.headers.get("Content-Type")).toBe("font/woff2");
   });
+
+  test("skip-link stays completely offscreen and clipped until keyboard focus", () => {
+    const theme = compileTheme({ schemaVersion: 1, kit: "editorial-studio" });
+    const { css, rawBytes } = compileStylesheet(theme);
+    expect(rawBytes).toBeLessThanOrEqual(MAX_STYLESHEET_BYTES);
+    expect(css).toContain(".cms-skip{position:fixed;top:-999px;");
+    expect(css).toContain("clip-path:inset(50%)");
+    expect(css).toContain(".cms-skip:focus,.cms-skip:focus-visible{top:.7rem;opacity:1;");
+  });
 });

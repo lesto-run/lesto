@@ -40,8 +40,8 @@ main > section:not(:first-child){content-visibility:auto;contain-intrinsic-size:
 header a,nav a,summary,.cms-btn,.cms-input{min-height:44px}
 summary{cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-.cms-skip{position:fixed;top:.7rem;left:.7rem;z-index:99;padding:.6rem 1rem;background:var(--primary);color:var(--primary-foreground);font-weight:600;transform:translateY(-200%)}
-.cms-skip:focus{transform:none}
+.cms-skip{position:fixed;top:-999px;left:.7rem;z-index:99;padding:.6rem 1rem;background:var(--primary);color:var(--primary-foreground);font-weight:600;opacity:0;pointer-events:none;clip-path:inset(50%)}
+.cms-skip:focus,.cms-skip:focus-visible{top:.7rem;opacity:1;pointer-events:auto;clip-path:none}
 .cms-hp,.cms-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 .cms-wrap{width:100%;max-width:var(--container);margin:0 auto;padding:0 clamp(1rem,3.5vw,2rem)}

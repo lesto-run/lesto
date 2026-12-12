@@ -25,7 +25,7 @@ import {
   setupPage,
 } from "./pages";
 import { Refusal } from "./refusal";
-import { isPreviewHost } from "./site/preview-gate";
+import { isPreviewHost, previewGate } from "./site/preview-gate";
 import { createSite, type Site } from "./site/render";
 import { renderStudioAppPage, renderStudioLoginPage, StudioService } from "./studio";
 
@@ -319,7 +319,24 @@ const ROUTES: readonly { method: string; pattern: RegExp; handler: Handler }[] =
       const subpath = match[3] ?? "/";
       const { beforeFiles, afterFiles } = await control.review(planId);
       const files = side === "before" ? beforeFiles : afterFiles;
-      return renderFilesPreview(files, subpath, env.SITE_ORIGIN, env, "/media");
+      return renderFilesPreview(files, subpath, env.SITE_ORIGIN, env, `/api/plans/${planId}/media`);
+    },
+  },
+  {
+    method: "GET",
+    pattern: new RegExp(`^/api/plans/${PLAN_ID}/media/(.+)$`),
+    handler: async (request, control, match, _settings, env) => {
+      const planId = match[1] ?? "";
+      const { beforeFiles, afterFiles } = await control.review(planId);
+      const allowed = new Set<string>([
+        ...(siteContent(beforeFiles).referencedMedia ?? []),
+        ...(siteContent(afterFiles).referencedMedia ?? []),
+      ]);
+      const rewritten = new Request(`${env.SITE_ORIGIN}/media/${match[2] ?? ""}`, {
+        method: request.method,
+        headers: request.headers,
+      });
+      return mediaFor(env).serveMedia(rewritten, allowed);
     },
   },
   {
@@ -901,10 +918,34 @@ function isControlRequest(url: URL, env: CmsEnv): boolean {
 
 async function serveSite(request: Request, env: CmsEnv, url: URL): Promise<Response> {
   const { site } = configuration();
+  const siteHost = workersDevHost(env);
+  const preview = isPreviewHost(url.hostname, siteHost);
+  const normalizedPath =
+    url.pathname.length > 1 && url.pathname.endsWith("/")
+      ? url.pathname.slice(0, -1)
+      : url.pathname;
+  const needsLeadToken = site.contactRoutes.has(normalizedPath);
+  const settings =
+    preview || needsLeadToken || (request.method === "POST" && url.pathname === "/leads")
+      ? await readSettings(env.DB)
+      : null;
+  const previewSecret = preview ? (settings?.PREVIEW_SECRET ?? "") : "";
+
+  if (preview) {
+    const gated = await previewGate(
+      request,
+      {
+        SITE_HOST: siteHost,
+        PREVIEW_SECRET: previewSecret,
+        CF_VERSION_METADATA: env.CF_VERSION_METADATA,
+      },
+      Date.now(),
+    );
+    if (gated !== null) return gated;
+  }
 
   if (request.method === "POST" && url.pathname === "/leads") {
-    const settings = await readSettings(env.DB);
-    return leadsFor(env, settings).handleSubmit(request);
+    return leadsFor(env, settings ?? (await readSettings(env.DB))).handleSubmit(request);
   }
 
   if (request.method === "GET" && url.pathname.startsWith("/media/")) {
@@ -918,14 +959,8 @@ async function serveSite(request: Request, env: CmsEnv, url: URL): Promise<Respo
     );
   }
 
-  const siteHost = workersDevHost(env);
-  const preview = isPreviewHost(url.hostname, siteHost);
-  const settings = preview || url.pathname === "/contact" ? await readSettings(env.DB) : null;
-  const previewSecret = preview ? (settings?.PREVIEW_SECRET ?? "") : "";
   const leadToken =
-    url.pathname === "/contact" && settings !== null
-      ? leadsFor(env, settings).issueToken()
-      : undefined;
+    needsLeadToken && settings !== null ? leadsFor(env, settings).issueToken() : undefined;
   const mediaMeta = site.referencedMedia.size > 0 ? await mediaFor(env).getMediaMap() : undefined;
 
   return site.fetch(

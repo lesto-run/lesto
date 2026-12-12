@@ -392,4 +392,36 @@ describe("content routing, link validation, and structured site renderer", () =>
     expect(out).toContain("<pre>  line 1\n    line 2</pre>");
     expect(out).not.toContain("<div>\n");
   });
+
+  it("exposes contactRoutes for every page containing a contact section, not only /contact", () => {
+    const estimatePage = JSON.stringify({
+      schemaVersion: 1,
+      title: "Request Estimate",
+      description: "Get a quote",
+      sections: [
+        {
+          id: "est-contact",
+          type: "contact",
+          heading: "Request an estimate",
+          submitLabel: "Send",
+        },
+      ],
+    });
+    const compiled = siteContent({
+      "content/site/site.md": SITE_MD,
+      "content/business.json": BUSINESS_JSON,
+      "content/theme.json": THEME_JSON,
+      "content/nav.json": NAV_JSON,
+      "content/pages/home.json": HOME_JSON,
+      "content/pages/services/multi-family.json": NESTED_SERVICE_JSON,
+      "content/pages/contact.json": CONTACT_JSON,
+      "content/pages/estimate.json": estimatePage,
+    });
+    const site = createSite(JSON.stringify(compiled));
+
+    expect(site.contactRoutes.has("/contact")).toBe(true);
+    expect(site.contactRoutes.has("/estimate")).toBe(true);
+    expect(site.contactRoutes.has("/")).toBe(false);
+    expect(site.contactRoutes.has("/services/multi-family")).toBe(false);
+  });
 });

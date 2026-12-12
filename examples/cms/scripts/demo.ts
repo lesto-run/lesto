@@ -633,8 +633,23 @@ export async function startDemoInstance(opts: {
         return await renderDraftOrFiles(
           side === "before" ? beforeFiles : afterFiles,
           subpath,
-          "/media",
+          `/api/plans/${planId}/media`,
         );
+      }
+
+      const planMediaMatch = pathname.match(/^\/api\/plans\/([0-9a-f]{32})\/media\/(.+)$/);
+      if (request.method === "GET" && planMediaMatch?.[1] !== undefined) {
+        const planId = planMediaMatch[1];
+        const { beforeFiles, afterFiles } = await control.review(planId);
+        const allowed = new Set<string>([
+          ...(siteContent(beforeFiles).referencedMedia ?? []),
+          ...(siteContent(afterFiles).referencedMedia ?? []),
+        ]);
+        const rewritten = new Request(`${origin}/media/${planMediaMatch[2] ?? ""}`, {
+          method: request.method,
+          headers: request.headers,
+        });
+        return await media.serveMedia(rewritten, allowed);
       }
 
       const approveOptMatch = pathname.match(/^\/api\/plans\/([0-9a-f]{32})\/approve\/options$/);
@@ -716,7 +731,9 @@ export async function startDemoInstance(opts: {
       }
 
       const mediaMeta = await media.getMediaMap();
-      const leadToken = pathname === "/contact" ? leads.issueToken() : undefined;
+      const normalizedPath =
+        pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+      const leadToken = liveSite.contactRoutes.has(normalizedPath) ? leads.issueToken() : undefined;
       return await liveSite.fetch(
         request,
         { SITE_HOST: host, PREVIEW_SECRET: "", CF_VERSION_METADATA: { id: liveVersionId } },

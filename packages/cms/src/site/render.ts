@@ -46,6 +46,7 @@ export interface SiteRenderOptions {
 export interface Site {
   readonly content: SiteContent;
   readonly referencedMedia: ReadonlySet<string>;
+  readonly contactRoutes: ReadonlySet<string>;
   fetch(request: Request, gateEnv: PreviewEnv, opts?: SiteRenderOptions): Promise<Response>;
 }
 
@@ -236,6 +237,12 @@ export function createSite(contentText: string): Site {
     : null;
   const hiddenFromSearch = content.site.noindex === "true";
   const referencedMedia = new Set<string>(content.referencedMedia ?? []);
+  const contactRoutes = new Set<string>();
+  for (const [routeKey, page] of Object.entries(pages)) {
+    if (page.sections.some((section) => section.type === "contact")) {
+      contactRoutes.add(pageKeyToPathname(routeKey));
+    }
+  }
   const contentHash = simpleHash(contentText);
 
   function renderLegacyPage(title: unknown, description: unknown, body: string): string {
@@ -498,6 +505,7 @@ export function createSite(contentText: string): Site {
   return {
     content,
     referencedMedia,
+    contactRoutes,
 
     async fetch(request, gateEnv, opts) {
       const gated = await previewGate(request, gateEnv, Date.now());

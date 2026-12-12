@@ -563,6 +563,88 @@ function stringifyConciseValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
+function summarizeArrayEntries(entries: readonly unknown[]): string {
+  const summaries = entries
+    .map((entry) => {
+      if (isPlainRecord(entry)) {
+        const quote = asNonEmptyString(entry.quote);
+        const author = asNonEmptyString(entry.author);
+        if (quote !== undefined && author !== undefined) {
+          return `"${quote}" — ${author}`;
+        }
+      }
+      return stringifyConciseValue(entry);
+    })
+    .filter((entry) => entry.length > 0);
+  if (summaries.length === 0) {
+    return `${entries.length} item${entries.length === 1 ? "" : "s"}`;
+  }
+  const preview = summaries.slice(0, 2).join(" · ");
+  return summaries.length > 2 ? `${preview} (+${summaries.length - 2} more)` : preview;
+}
+
+function diffArrayExcerpts(
+  beforeArr: readonly unknown[],
+  afterArr: readonly unknown[],
+): { readonly beforeExcerpt?: string; readonly afterExcerpt?: string } {
+  const beforeCounts = new Map<string, number>();
+  for (const item of beforeArr) {
+    const key = JSON.stringify(item);
+    beforeCounts.set(key, (beforeCounts.get(key) ?? 0) + 1);
+  }
+  const added: unknown[] = [];
+  const remainingBefore = new Map(beforeCounts);
+  for (const item of afterArr) {
+    const key = JSON.stringify(item);
+    const count = remainingBefore.get(key) ?? 0;
+    if (count > 0) {
+      remainingBefore.set(key, count - 1);
+    } else {
+      added.push(item);
+    }
+  }
+
+  const afterCounts = new Map<string, number>();
+  for (const item of afterArr) {
+    const key = JSON.stringify(item);
+    afterCounts.set(key, (afterCounts.get(key) ?? 0) + 1);
+  }
+  const removed: unknown[] = [];
+  const remainingAfter = new Map(afterCounts);
+  for (const item of beforeArr) {
+    const key = JSON.stringify(item);
+    const count = remainingAfter.get(key) ?? 0;
+    if (count > 0) {
+      remainingAfter.set(key, count - 1);
+    } else {
+      removed.push(item);
+    }
+  }
+
+  if (added.length > 0 && removed.length === 0) {
+    return {
+      beforeExcerpt: `${beforeArr.length} item${beforeArr.length === 1 ? "" : "s"}`,
+      afterExcerpt: truncateExcerpt(`+ ${summarizeArrayEntries(added)}`),
+    };
+  }
+  if (removed.length > 0 && added.length === 0) {
+    return {
+      beforeExcerpt: truncateExcerpt(`− ${summarizeArrayEntries(removed)}`),
+      afterExcerpt: `${afterArr.length} item${afterArr.length === 1 ? "" : "s"}`,
+    };
+  }
+  if (added.length > 0 && removed.length > 0) {
+    return {
+      beforeExcerpt: truncateExcerpt(summarizeArrayEntries(removed)),
+      afterExcerpt: truncateExcerpt(summarizeArrayEntries(added)),
+    };
+  }
+  return {
+    beforeExcerpt: truncateExcerpt(stringifyConciseValue(beforeArr)),
+    afterExcerpt: truncateExcerpt(stringifyConciseValue(afterArr)),
+  };
+}
+
 function describeSectionModification(
   before: Record<string, unknown>,
   after: Record<string, unknown>,
@@ -603,6 +685,18 @@ function describeSectionModification(
 
   const rawBefore = before[primaryCopyKey];
   const rawAfter = after[primaryCopyKey];
+  if (Array.isArray(rawBefore) && Array.isArray(rawAfter)) {
+    const arrayDiff = diffArrayExcerpts(rawBefore, rawAfter);
+    return {
+      detail,
+      ...(arrayDiff.beforeExcerpt === undefined || arrayDiff.beforeExcerpt === ""
+        ? {}
+        : { beforeExcerpt: arrayDiff.beforeExcerpt }),
+      ...(arrayDiff.afterExcerpt === undefined || arrayDiff.afterExcerpt === ""
+        ? {}
+        : { afterExcerpt: arrayDiff.afterExcerpt }),
+    };
+  }
   const beforeText =
     rawBefore === undefined ? undefined : truncateExcerpt(stringifyConciseValue(rawBefore));
   const afterText =

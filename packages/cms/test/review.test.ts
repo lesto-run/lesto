@@ -719,4 +719,56 @@ describe("renderReviewPage", () => {
     expect(html).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
     expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
   });
+
+  it("highlights newly appended or removed review items instead of repeating unchanged items[0]", () => {
+    const existing = [
+      { quote: "Unchanged first review from 2024.", author: "Caleb Park", rating: 5 },
+      { quote: "Unchanged second review.", author: "Marcus Delgado", rating: 5 },
+      { quote: "Unchanged third review.", author: "Priya Nair", rating: 5 },
+    ];
+    const addedReview = {
+      quote: "Upgraded our Lake Stevens 200A panel cleanly in one day.",
+      author: "Jordan Ellis",
+      rating: 5,
+    };
+
+    const beforeFiles: Files = {
+      "content/pages/home.json": JSON.stringify({
+        schemaVersion: 1,
+        title: "Home",
+        description: "Desc",
+        sections: [{ id: "rev-1", type: "reviews", heading: "Local feedback", items: existing }],
+      }),
+    };
+    const afterFiles: Files = {
+      "content/pages/home.json": JSON.stringify({
+        schemaVersion: 1,
+        title: "Home",
+        description: "Desc",
+        sections: [
+          {
+            id: "rev-1",
+            type: "reviews",
+            heading: "Local feedback",
+            items: [...existing, addedReview],
+          },
+        ],
+      }),
+    };
+
+    const summary = computeSemanticDiff(beforeFiles, afterFiles);
+    const reviewChange = summary.sectionChanges.find((c) => c.sectionType === "reviews");
+    expect(reviewChange).toBeDefined();
+    expect(reviewChange?.beforeExcerpt).toBe("3 items");
+    expect(reviewChange?.afterExcerpt).toContain("+ ");
+    expect(reviewChange?.afterExcerpt).toContain("Jordan Ellis");
+    expect(reviewChange?.afterExcerpt).toContain("Lake Stevens 200A panel");
+    expect(reviewChange?.afterExcerpt).not.toContain("Unchanged first review");
+
+    // Removal highlights the removed review rather than unchanged items[0].
+    const removedSummary = computeSemanticDiff(afterFiles, beforeFiles);
+    const removedChange = removedSummary.sectionChanges.find((c) => c.sectionType === "reviews");
+    expect(removedChange?.beforeExcerpt).toContain("Jordan Ellis");
+    expect(removedChange?.afterExcerpt).toBe("3 items");
+  });
 });
