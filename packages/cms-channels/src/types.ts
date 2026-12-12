@@ -2,9 +2,9 @@ import type { PlanView } from "@lesto/cms";
 
 import type { ChannelSettings } from "./settings";
 
-export type ChannelKind = "sendblue" | "discord";
+export type ChannelKind = "sendblue" | "slack" | "discord";
 
-export const CHANNEL_KINDS: readonly ChannelKind[] = ["sendblue", "discord"];
+export const CHANNEL_KINDS: readonly ChannelKind[] = ["sendblue", "slack", "discord"];
 
 /** A message whose signature was verified: who sent it, the platform's id for it, and where replies go. */
 export interface Inbound {

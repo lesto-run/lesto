@@ -125,7 +125,7 @@ test("the pairing page shows paired chats and disconnects one with the page's to
     { handle: options.body.handle, response: { id: "pinned", response: { clientDataJSON: "x" } } },
   );
   assert.deepEqual(verified.body.paired, [{ channel: "sendblue", sender: OWNER_PHONE }]);
-  assert.equal(verified.body.instructions.length, 2);
+  assert.equal(verified.body.instructions.length, 3);
   const forged = await h.page("/channels/api/unpair", {
     manageToken: "guess",
     channel: "sendblue",

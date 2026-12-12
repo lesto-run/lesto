@@ -56,12 +56,13 @@ size delta is measured in the report. Chat SDK stays the right choice for a sepa
    senders). Each sender gets 3 pair tries a day (each answered), so one stranger cannot burn the owner's code, and a wrong or
    expired code gets the same reply.
 3. The owner sends `pair 1234 5678` from the chat. The verified sender id becomes a paired identity: Sendblue
-   `number`, Discord user id.
+   `number`, Slack `team:user`, Discord user id.
 4. A message from an unpaired identity changes nothing. It gets at most four replies a day: one "pair first" and up
    to three answers to `pair`. A new code from the passkey page gives every sender its tries back.
 5. A passkey reset bumps the generation. A paired identity from an older generation is dropped on its next message.
 
-Every inbound request is verified before parsing: Discord Ed25519 over `timestamp + body`; Sendblue's shared `sb-signing-secret` header (Sendblue documents no HMAC and
+Every inbound request is verified before parsing: Slack `v0` HMAC-SHA256 over `v0:ts:body` with a 5-minute window;
+Discord Ed25519 over `timestamp + body`; Sendblue's shared `sb-signing-secret` header (Sendblue documents no HMAC and
 no timestamp), compared in constant time and refused when the setting is missing. Replays are dropped by message id
 (`message_handle`, `event_id`, interaction id) in D1. Settings live in the site's D1 `settings` table, never in Worker
 secrets.
@@ -85,14 +86,8 @@ against "one Worker per site", so Signal is deferred.
 | adapter | inbound | reply | "live" notice |
 |---|---|---|---|
 | Sendblue (SMS/iMessage) | webhook, shared secret | `POST api.sendblue.com/api/send-message` | yes |
+| Slack | Events API `message.im`, signing secret | `chat.postMessage` with the bot token | yes |
 | Discord | slash command `/site` over HTTP interactions, Ed25519 | deferred reply, then edit `@original` | yes, when a bot token is set (DM) |
 
-Both acknowledge at once and do the model and upload work in `ctx.waitUntil`, because Discord needs an answer
-within 3 seconds.
-
-## Slack: no adapter
-
-Slackbot connects to a custom MCP server. The owner adds `<site>/mcp` in Slackbot, signs in on the consent page with
-the pinned passkey (the site's OAuth offers dynamic client registration and client ID metadata documents), and
-approves each plan on the review page, the same as Claude.ai. Checked live on 2026-12-11. A Slack adapter would
-duplicate that path with a second model and a second pairing, so it was removed.
+All three acknowledge at once and do the model and upload work in `ctx.waitUntil`, because Slack and Discord need an
+answer within 3 seconds.

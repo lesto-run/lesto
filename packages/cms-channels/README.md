@@ -1,10 +1,8 @@
 # @lesto/cms-channels (PREVIEW)
 
-The owner of a `@lesto/cms` site changes it from a chat: SMS/iMessage (Sendblue) or Discord. A message
+The owner of a `@lesto/cms` site changes it from a chat: SMS/iMessage (Sendblue), Slack, or Discord. A message
 becomes a planned change through the same operations the MCP tools call. The chat gets the plan summary and the
 review link. Approval stays on the review page, with the owner's passkey. Nothing typed in a chat publishes.
-
-Slack needs no adapter: add `<site>/mcp` to Slackbot as a custom MCP server, the same as any AI app.
 
 Why it is built this way, with measurements: [DESIGN.md](./DESIGN.md).
 
@@ -30,6 +28,7 @@ Why it is built this way, with measurements: [DESIGN.md](./DESIGN.md).
    | channel | settings | webhook URL |
    |---|---|---|
    | Sendblue | `SENDBLUE_API_KEY_ID`, `SENDBLUE_API_SECRET`, `SENDBLUE_FROM_NUMBER`, `SENDBLUE_WEBHOOK_SECRET` | `<site>/channels/sendblue` (set the same secret on the webhook) |
+   | Slack | `SLACK_BOT_TOKEN` (`chat:write`, `im:history`), `SLACK_SIGNING_SECRET` | `<site>/channels/slack` (Events API, `message.im`) |
    | Discord | `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, optional `DISCORD_BOT_TOKEN` for the "live" notice | `<site>/channels/discord` (Interactions Endpoint URL); register a `/site` command with one string option `text` |
 
    `CHANNELS_MODEL` changes the Workers AI model (default `@cf/meta/llama-3.3-70b-instruct-fp8-fast`).

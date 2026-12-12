@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { ChannelKind } from "../src/types";
-import { ORIGIN, sendblueRequest } from "./fakes";
+import { ORIGIN, sendblueRequest, slackRequest } from "./fakes";
 import { harness, type Harness } from "./harness";
 
 interface Platform {
@@ -18,6 +18,11 @@ const PLATFORMS: readonly Platform[] = [
     kind: "sendblue",
     signed: async (_h, text, id, from) => sendblueRequest(text, { handle: id, from }),
     forged: async (_h, text) => sendblueRequest(text, { secret: "a-guessed-secret" }),
+  },
+  {
+    kind: "slack",
+    signed: (h, text, id, from) => slackRequest(text, h.clock, { eventId: id, user: from }),
+    forged: (h, text) => slackRequest(text, h.clock, { secret: "a-guessed-secret" }),
   },
   {
     kind: "discord",
@@ -94,12 +99,37 @@ describe.each(PLATFORMS)("$kind", (platform) => {
   });
 });
 
+test("a Slack request older than five minutes is refused even with a good signature", async () => {
+  const h = await harness();
+  const old = await slackRequest("hello", h.clock, { timestamp: Math.floor(h.clock / 1000) - 301 });
+  assert.equal((await h.send(old)).status, 401);
+});
+
 test("a Discord request older than five minutes is refused even with a good signature", async () => {
   const h = await harness();
   const old = await h.discord.request("hello", h.clock, {
     timestamp: Math.floor(h.clock / 1000) - 301,
   });
   assert.equal((await h.send(old)).status, 401);
+});
+
+test("Slack's URL check gets its challenge back", async () => {
+  const h = await harness();
+  const signed = await slackRequest("x", h.clock);
+  const body = JSON.stringify({ type: "url_verification", challenge: "abc" });
+  const { hmacSha256Hex } = await import("../src/crypto");
+  const timestamp = signed.headers.get("x-slack-request-timestamp") ?? "";
+  const response = await h.send(
+    new Request(signed.url, {
+      method: "POST",
+      headers: {
+        "x-slack-request-timestamp": timestamp,
+        "x-slack-signature": `v0=${await hmacSha256Hex("slack-signing-secret", `v0:${timestamp}:${body}`)}`,
+      },
+      body,
+    }),
+  );
+  assert.deepEqual(await response.json(), { challenge: "abc" });
 });
 
 test("Discord's PING gets a PONG, and a command is answered with an ephemeral deferred reply", async () => {
