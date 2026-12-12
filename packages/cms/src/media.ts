@@ -1186,57 +1186,138 @@ export class MediaService {
     return new Response(body, { status: 200, headers });
   }
 
+  renderUploadExpiredPage(): string {
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Upload link expired</title><style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px 16px;font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;line-height:1.5;color:#141413;background:#fafaf8;-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:440px;background:#fff;border:1px solid #e6e5df;border-radius:16px;padding:28px 24px;box-shadow:0 1px 2px rgba(20,20,19,.04),0 8px 24px rgba(20,20,19,.05);text-align:center}
+.icon{width:48px;height:48px;margin:0 auto 14px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;display:grid;place-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#f3f2ed;border:1px solid #e6e5df;color:#5c5b57;font-size:.75rem;font-weight:600;margin-bottom:12px}
+h1{margin:0 0 8px;font-size:1.3rem;line-height:1.25;letter-spacing:-.02em}
+p{margin:0;color:#5c5b57;font-size:.92rem}
+</style></head><body><main class="card" role="main">
+<div class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+<span class="pill">410 · Single-use link</span>
+<h1>Upload link expired or already used</h1>
+<p>This one-time photo link is no longer active. Ask your AI assistant for a fresh 30-minute upload link whenever you are ready.</p>
+</main></body></html>`;
+  }
+
   renderUploadPage(token: string, altHint: string): string {
     const safeToken = escapeHtml(encodeURIComponent(token));
     const safeAlt = escapeHtml(altHint);
 
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Upload photo</title><style>
 *{box-sizing:border-box}
-body{font-family:system-ui,-apple-system,sans-serif;max-width:32rem;margin:0 auto;padding:1.25rem 1rem 3rem;line-height:1.5;color:#1b1b1b;background:#fafaf8}
-h1{font-size:1.35rem;margin:0 0 .5rem}
-p.muted{color:#555;font-size:.9rem;margin:0 0 1.25rem}
-label{display:block;font-weight:600;margin:1rem 0 .35rem;font-size:.95rem}
-input[type=file],input[type=text]{width:100%;font-size:1rem;padding:.75rem;border:1px solid #cfcdc4;border-radius:.6rem;background:#fff}
-#preview-wrap{margin-top:1rem;display:none}
-#preview{width:100%;max-height:18rem;object-fit:contain;border-radius:.6rem;background:#eee}
-button{width:100%;font-size:1.05rem;font-weight:600;padding:.9rem;border-radius:.6rem;border:0;background:#1b1b1b;color:#fff;margin-top:1.25rem;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-#progress-wrap{margin-top:1rem;display:none}
-progress{width:100%;height:.6rem}
-#status{margin-top:1rem;font-weight:600;min-height:1.5rem}
+:root{--ground:#fafaf8;--surface:#fff;--recessed:#f3f2ed;--ink:#141413;--muted:#5c5b57;--line:#e6e5df;--line-s:#d4d2c9;--indigo:#4338ca;--indigo-h:#3730a3;--indigo-bg:#eef2ff;--indigo-line:#c7d2fe;--ok:#15803d;--ok-bg:#ecfdf5;--ok-line:#bbf7d0;--err:#be123c}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px 14px 36px;font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;line-height:1.5;color:var(--ink);background:var(--ground);-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px 20px;box-shadow:0 1px 2px rgba(20,20,19,.04),0 8px 28px rgba(20,20,19,.05)}
+@media(min-width:520px){.card{padding:28px 26px}}
+.meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:.74rem;font-weight:600;border:1px solid var(--line);background:var(--recessed);color:var(--muted)}
+.chip-safe{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
+h1{font-size:1.4rem;line-height:1.2;letter-spacing:-.02em;margin:0 0 6px}
+p.muted{color:var(--muted);font-size:.9rem;margin:0 0 18px}
+.field-label{display:block;font-weight:600;margin:16px 0 6px;font-size:.88rem;color:var(--ink)}
+.dropzone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:142px;padding:20px 16px;border:1.5px dashed var(--line-s);border-radius:12px;background:var(--ground);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.dropzone:hover,.dropzone.drag,.dropzone:focus-within{border-color:var(--indigo);background:var(--indigo-bg)}
+.dropzone-icon{width:42px;height:42px;border-radius:10px;background:var(--surface);border:1px solid var(--line);color:var(--indigo);display:grid;place-items:center;margin-bottom:2px}
+.dropzone-title{font-size:.95rem;font-weight:600;color:var(--ink)}
+.dropzone-sub{font-size:.8rem;color:var(--muted)}
+.dropzone input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.file-meta{display:none;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:8px 11px;border-radius:9px;background:var(--recessed);border:1px solid var(--line);font-size:.82rem;color:var(--ink)}
+.file-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-meta code{font-family:ui-monospace,Menlo,monospace;font-size:.76rem;color:var(--muted);flex-shrink:0}
+#preview-wrap{margin-top:10px;display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--recessed)}
+#preview-wrap img{width:100%;max-height:240px;object-fit:contain;display:block}
+textarea{width:100%;font:inherit;font-size:.95rem;line-height:1.45;padding:10px 12px;border:1px solid var(--line-s);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical;min-height:82px;transition:border-color .15s}
+textarea:focus{outline:none;border-color:var(--indigo);box-shadow:0 0 0 3px rgba(67,56,202,.12)}
+.field-hint{margin:5px 0 0;font-size:.78rem;color:var(--muted)}
+button{width:100%;min-height:48px;font:inherit;font-size:.98rem;font-weight:700;padding:12px 16px;border-radius:10px;border:0;background:var(--indigo);color:#fff;margin-top:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,transform .05s}
+button:hover:not(:disabled){background:var(--indigo-h)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:not-allowed}
+#progress-wrap{margin-top:14px;display:none}
+progress{width:100%;height:7px;border-radius:999px;accent-color:var(--indigo)}
+#status{margin:12px 0 0;font-size:.9rem;font-weight:600;min-height:1.25em}
+#status:empty{margin-top:0;min-height:0}
+#status[data-tone="ok"]{padding:11px 13px;border-radius:10px;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok)}
+#status[data-tone="err"]{color:var(--err)}
 </style></head><body>
-<h1>Upload a photo</h1>
-<p class="muted">This single-use link expires in 30 minutes. Location and camera metadata are stripped automatically.</p>
-<form id="upload-form" method="POST" action="/upload/${safeToken}" enctype="multipart/form-data">
-<label for="file">Choose photo</label>
-<input id="file" name="file" type="file" accept="image/*" required>
-<div id="preview-wrap"><img id="preview" alt="Selected photo preview"></div>
-<label for="alt">Photo description (alt text)</label>
-<input id="alt" name="alt" type="text" maxlength="500" value="${safeAlt}" placeholder="Describe what is in the photo">
-<button id="submit-btn" type="submit">Upload photo</button>
-</form>
-<div id="progress-wrap"><progress id="progress" max="100" value="0"></progress></div>
-<p id="status" role="status" aria-live="polite"></p>
+<main class="card" role="main">
+  <div class="meta-row">
+    <span class="chip">Single-use · 30 min</span>
+    <span class="chip chip-safe">EXIF &amp; GPS stripped</span>
+  </div>
+  <h1>Upload a photo</h1>
+  <p class="muted">Choose a photo from your phone or computer. Location and camera metadata are removed automatically before it reaches your site.</p>
+  <form id="upload-form" method="POST" action="/upload/${safeToken}" enctype="multipart/form-data">
+    <label class="field-label" for="file">Photo</label>
+    <div id="dropzone" class="dropzone">
+      <div class="dropzone-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <span class="dropzone-title">Tap to choose or drop a photo</span>
+      <span class="dropzone-sub">JPEG, PNG, WebP, or AVIF · up to 10 MB</span>
+      <input id="file" name="file" type="file" accept="image/*" required>
+    </div>
+    <div id="file-meta" class="file-meta"><span id="file-name"></span><code id="file-size"></code></div>
+    <div id="preview-wrap"></div>
+    <label class="field-label" for="alt">Photo description (alt text)</label>
+    <textarea id="alt" name="alt" rows="3" maxlength="500" placeholder="Describe what is in the photo for screen readers and search">${safeAlt}</textarea>
+    <p class="field-hint">Clear, plain-English alt text helps visitors and search engines understand your work.</p>
+    <button id="submit-btn" type="submit">Upload photo</button>
+  </form>
+  <div id="progress-wrap"><progress id="progress" max="100" value="0"></progress></div>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
 <script>
 const form = document.getElementById("upload-form");
+const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("file");
+const fileMeta = document.getElementById("file-meta");
+const fileNameNode = document.getElementById("file-name");
+const fileSizeNode = document.getElementById("file-size");
 const altInput = document.getElementById("alt");
 const previewWrap = document.getElementById("preview-wrap");
-const previewImg = document.getElementById("preview");
 const progressWrap = document.getElementById("progress-wrap");
 const progressBar = document.getElementById("progress");
 const submitBtn = document.getElementById("submit-btn");
 const statusNode = document.getElementById("status");
 let previewUrl = null;
 
-fileInput.addEventListener("change", () => {
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+function showSelectedFile(file) {
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
-  const file = fileInput.files && fileInput.files[0];
-  if (!file) { previewWrap.style.display = "none"; return; }
+  previewWrap.innerHTML = "";
+  if (!file) {
+    previewWrap.style.display = "none";
+    fileMeta.style.display = "none";
+    return;
+  }
+  fileNameNode.textContent = file.name;
+  fileSizeNode.textContent = formatSize(file.size);
+  fileMeta.style.display = "flex";
   previewUrl = URL.createObjectURL(file);
-  previewImg.src = previewUrl;
+  const img = document.createElement("img");
+  img.alt = "Selected photo preview";
+  img.src = previewUrl;
+  previewWrap.appendChild(img);
   previewWrap.style.display = "block";
+}
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files && fileInput.files[0];
+  showSelectedFile(file || null);
 });
+dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop", () => dropzone.classList.remove("drag"));
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1245,7 +1326,8 @@ form.addEventListener("submit", async (event) => {
   submitBtn.disabled = true;
   progressWrap.style.display = "block";
   progressBar.removeAttribute("value");
-  statusNode.textContent = "Uploading…";
+  statusNode.removeAttribute("data-tone");
+  statusNode.textContent = "Uploading and stripping metadata…";
   try {
     const data = new FormData();
     data.append("file", file);
@@ -1255,13 +1337,17 @@ form.addEventListener("submit", async (event) => {
     if (!res.ok) {
       let msg = "Upload failed.";
       try { const body = await res.json(); if (body && body.message) msg = body.message; } catch {}
+      statusNode.dataset.tone = "err";
       statusNode.textContent = msg;
       submitBtn.disabled = false;
       return;
     }
+    statusNode.dataset.tone = "ok";
     statusNode.textContent = "Uploaded! You can return to your chat now.";
     form.reset();
+    showSelectedFile(null);
   } catch {
+    statusNode.dataset.tone = "err";
     statusNode.textContent = "Network error. Please try again.";
     submitBtn.disabled = false;
   }

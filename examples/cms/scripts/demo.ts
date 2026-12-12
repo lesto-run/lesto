@@ -698,7 +698,12 @@ export async function startDemoInstance(opts: {
         const token = uploadMatch[1];
         if (request.method === "GET") {
           const check = await media.validateUploadToken(token);
-          if (!check.valid) return new Response("Upload link expired or used", { status: 410 });
+          if (!check.valid) {
+            return new Response(media.renderUploadExpiredPage(), {
+              status: 410,
+              headers: STUDIO_HEADERS,
+            });
+          }
           return new Response(media.renderUploadPage(token, check.altHint), {
             headers: STUDIO_HEADERS,
           });

@@ -559,13 +559,10 @@ const ROUTES: readonly { method: string; pattern: RegExp; handler: Handler }[] =
       const media = mediaFor(env);
       const check = await media.validateUploadToken(token);
       if (!check.valid) {
-        return new Response(
-          errorPage(
-            "Upload link expired or already used",
-            "Ask your AI to generate a fresh 30-minute photo upload link.",
-          ),
-          { status: 410, headers: PAGE_HEADERS },
-        );
+        return new Response(media.renderUploadExpiredPage(), {
+          status: 410,
+          headers: PAGE_HEADERS,
+        });
       }
       return new Response(media.renderUploadPage(token, check.altHint), {
         headers: STUDIO_AND_REVIEW_HEADERS,

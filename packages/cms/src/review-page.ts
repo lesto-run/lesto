@@ -1149,13 +1149,70 @@ function joinEmbeddedRoute(base: string, route: string): string {
   return `${base}${cleanRoute}`;
 }
 
+function colorToHexAndName(raw: string): {
+  readonly hex: string | null;
+  readonly name: string | null;
+} {
+  const parsed = parseColor(raw);
+  if (parsed === null) return { hex: null, name: null };
+  const [r, g, b] = parsed.srgb;
+  const hex =
+    "#" +
+    [r, g, b]
+      .map((ch) =>
+        Math.round(Math.max(0, Math.min(1, ch)) * 255)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+      .toUpperCase();
+
+  const { l, c, h } = parsed;
+  if (c < 0.018) {
+    if (l >= 0.96) return { hex, name: "Warm White" };
+    if (l >= 0.88) return { hex, name: "Soft Ivory" };
+    if (l >= 0.72) return { hex, name: "Light Stone" };
+    if (l >= 0.5) return { hex, name: "Warm Gray" };
+    if (l >= 0.28) return { hex, name: "Charcoal" };
+    return { hex, name: "Obsidian" };
+  }
+
+  const hue = ((h % 360) + 360) % 360;
+  let family = "Slate";
+  if (hue < 25 || hue >= 345) family = "Crimson";
+  else if (hue < 55) family = "Terracotta";
+  else if (hue < 85) family = "Amber";
+  else if (hue < 115) family = "Ochre";
+  else if (hue < 145) family = "Olive";
+  else if (hue < 175) family = "Forest";
+  else if (hue < 210) family = "Teal";
+  else if (hue < 250) family = "Cobalt";
+  else if (hue < 285) family = "Indigo";
+  else if (hue < 320) family = "Plum";
+  else family = "Rose";
+
+  const tone = l >= 0.82 ? "Pale" : l >= 0.62 ? "Soft" : l >= 0.4 ? "Rich" : "Deep";
+  return { hex, name: `${tone} ${family}` };
+}
+
+function renderColorSwatchValue(raw: string, muted: boolean): string {
+  const safeBg = safeCssColor(raw);
+  const info = colorToHexAndName(raw);
+  const showRaw = info.hex === null || info.hex.toLowerCase() !== raw.trim().toLowerCase();
+  const titleHtml =
+    info.name !== null && info.hex !== null
+      ? `<span class="color-human"><strong class="color-name">${escapeHtml(info.name)}</strong> <code class="color-hex">${escapeHtml(info.hex)}</code></span>`
+      : `<code class="token-val${muted ? " muted-val" : ""}">${escapeHtml(raw)}</code>`;
+  const rawHtml =
+    showRaw && info.hex !== null ? `<code class="token-val-sub">${escapeHtml(raw)}</code>` : "";
+  return `<span class="swatch-pair"><span class="swatch" style="background:${escapeHtml(safeBg)}"></span><span class="swatch-meta">${titleHtml}${rawHtml}</span></span>`;
+}
+
 function renderColorChangesCard(colorChanges: readonly ColorChange[]): string {
   if (colorChanges.length === 0) return "";
   const rows = colorChanges
     .map((item) => {
       const label = PALETTE_TOKEN_LABELS[item.token] ?? item.token;
-      const beforeStyle = safeCssColor(item.before);
-      const afterStyle = safeCssColor(item.after);
       const contrastBadge =
         item.contrastRatio === undefined
           ? ""
@@ -1168,7 +1225,7 @@ function renderColorChangesCard(colorChanges: readonly ColorChange[]): string {
       const beforePart =
         item.before === null
           ? `<span class="swatch-empty">New</span>`
-          : `<span class="swatch-pair"><span class="swatch" style="background:${escapeHtml(beforeStyle)}"></span><code class="token-val muted-val">${escapeHtml(item.before)}</code></span>`;
+          : renderColorSwatchValue(item.before, true);
 
       return `<div class="color-row">
   <div class="color-meta">
@@ -1178,7 +1235,7 @@ function renderColorChangesCard(colorChanges: readonly ColorChange[]): string {
   <div class="color-transition">
     ${beforePart}
     <span class="arrow" aria-hidden="true">→</span>
-    <span class="swatch-pair"><span class="swatch" style="background:${escapeHtml(afterStyle)}"></span><code class="token-val">${escapeHtml(item.after)}</code></span>
+    ${renderColorSwatchValue(item.after, false)}
   </div>
   <div class="color-badge-col">${contrastBadge}</div>
 </div>`;
@@ -1396,41 +1453,163 @@ function renderSiteHealthCard(
 </section>`;
 }
 
-function lineDeltaCounts(
-  before: string | null,
-  after: string | null,
-): { added: number; removed: number } {
-  const beforeLines = before === null ? [] : before.split("\n");
-  const afterLines = after === null ? [] : after.split("\n");
-  if (before === null) return { added: afterLines.length, removed: 0 };
-  if (after === null) return { added: 0, removed: beforeLines.length };
-  const beforeSet = new Map<string, number>();
-  for (const line of beforeLines) beforeSet.set(line, (beforeSet.get(line) ?? 0) + 1);
-  let matched = 0;
-  for (const line of afterLines) {
-    const count = beforeSet.get(line) ?? 0;
-    if (count > 0) {
-      matched += 1;
-      beforeSet.set(line, count - 1);
+interface UnifiedDiffOp {
+  readonly kind: "ctx" | "add" | "del";
+  readonly oldLine: number | null;
+  readonly newLine: number | null;
+  readonly text: string;
+}
+
+function computeUnifiedDiff(before: string | null, after: string | null): UnifiedDiffOp[] {
+  const a = before === null ? [] : before.replace(/\r\n/g, "\n").split("\n");
+  const b = after === null ? [] : after.replace(/\r\n/g, "\n").split("\n");
+
+  if (before === null) {
+    return b.map((text, idx) => ({ kind: "add", oldLine: null, newLine: idx + 1, text }));
+  }
+  if (after === null) {
+    return a.map((text, idx) => ({ kind: "del", oldLine: idx + 1, newLine: null, text }));
+  }
+
+  // Trim common prefix and suffix first so LCS only runs on the changed core.
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
+  let endA = a.length - 1;
+  let endB = b.length - 1;
+  while (endA >= start && endB >= start && a[endA] === b[endB]) {
+    endA -= 1;
+    endB -= 1;
+  }
+
+  const ops: UnifiedDiffOp[] = [];
+  for (let i = 0; i < start; i += 1) {
+    ops.push({ kind: "ctx", oldLine: i + 1, newLine: i + 1, text: a[i] ?? "" });
+  }
+
+  const midA = a.slice(start, endA + 1);
+  const midB = b.slice(start, endB + 1);
+  const m = midA.length;
+  const n = midB.length;
+
+  if (m === 0 && n === 0) {
+    // identical
+  } else if (m * n > 200_000) {
+    for (let i = 0; i < m; i += 1) {
+      ops.push({ kind: "del", oldLine: start + i + 1, newLine: null, text: midA[i] ?? "" });
+    }
+    for (let j = 0; j < n; j += 1) {
+      ops.push({ kind: "add", oldLine: null, newLine: start + j + 1, text: midB[j] ?? "" });
+    }
+  } else {
+    const dp = new Int32Array((m + 1) * (n + 1));
+    const stride = n + 1;
+    for (let i = m - 1; i >= 0; i -= 1) {
+      for (let j = n - 1; j >= 0; j -= 1) {
+        if (midA[i] === midB[j]) {
+          dp[i * stride + j] = (dp[(i + 1) * stride + (j + 1)] ?? 0) + 1;
+        } else {
+          const down = dp[(i + 1) * stride + j] ?? 0;
+          const right = dp[i * stride + (j + 1)] ?? 0;
+          dp[i * stride + j] = down >= right ? down : right;
+        }
+      }
+    }
+
+    let i = 0;
+    let j = 0;
+    while (i < m && j < n) {
+      if (midA[i] === midB[j]) {
+        ops.push({
+          kind: "ctx",
+          oldLine: start + i + 1,
+          newLine: start + j + 1,
+          text: midA[i] ?? "",
+        });
+        i += 1;
+        j += 1;
+      } else if ((dp[(i + 1) * stride + j] ?? 0) >= (dp[i * stride + (j + 1)] ?? 0)) {
+        ops.push({ kind: "del", oldLine: start + i + 1, newLine: null, text: midA[i] ?? "" });
+        i += 1;
+      } else {
+        ops.push({ kind: "add", oldLine: null, newLine: start + j + 1, text: midB[j] ?? "" });
+        j += 1;
+      }
+    }
+    while (i < m) {
+      ops.push({ kind: "del", oldLine: start + i + 1, newLine: null, text: midA[i] ?? "" });
+      i += 1;
+    }
+    while (j < n) {
+      ops.push({ kind: "add", oldLine: null, newLine: start + j + 1, text: midB[j] ?? "" });
+      j += 1;
     }
   }
-  return {
-    added: afterLines.length - matched,
-    removed: beforeLines.length - matched,
+
+  for (let i = endA + 1, j = endB + 1; i < a.length && j < b.length; i += 1, j += 1) {
+    ops.push({ kind: "ctx", oldLine: i + 1, newLine: j + 1, text: a[i] ?? "" });
+  }
+
+  return ops;
+}
+
+function renderUnifiedDiffHtml(ops: readonly UnifiedDiffOp[]): string {
+  const CONTEXT = 3;
+  const keep = new Uint8Array(ops.length);
+  for (let idx = 0; idx < ops.length; idx += 1) {
+    if (ops[idx]?.kind !== "ctx") {
+      const from = Math.max(0, idx - CONTEXT);
+      const to = Math.min(ops.length - 1, idx + CONTEXT);
+      for (let k = from; k <= to; k += 1) keep[k] = 1;
+    }
+  }
+
+  const rows: string[] = [];
+  let hiddenCount = 0;
+  const flushHidden = (): void => {
+    if (hiddenCount > 0) {
+      rows.push(
+        `<tr class="ud-gap-row"><td colspan="3" class="ud-gap">··· ${hiddenCount} unchanged ${hiddenCount === 1 ? "line" : "lines"} ···</td></tr>`,
+      );
+      hiddenCount = 0;
+    }
   };
+
+  for (let idx = 0; idx < ops.length; idx += 1) {
+    const op = ops[idx];
+    if (op === undefined) continue;
+    if (keep[idx] !== 1) {
+      hiddenCount += 1;
+      continue;
+    }
+    flushHidden();
+    const mark = op.kind === "add" ? "+" : op.kind === "del" ? "−" : " ";
+    const ln = op.kind === "del" ? op.oldLine : op.newLine;
+    rows.push(
+      `<tr class="ud-row ud-${op.kind}"><td class="ud-ln">${ln === null ? "" : String(ln)}</td><td class="ud-sig">${mark}</td><td class="ud-txt">${escapeHtml(op.text)}</td></tr>`,
+    );
+  }
+  flushHidden();
+
+  if (rows.length === 0) {
+    return `<p class="muted" style="margin:0">No line differences.</p>`;
+  }
+  return `<div class="ud-wrap" role="region" aria-label="Unified file diff"><table class="ud-code"><tbody>${rows.join("")}</tbody></table></div>`;
 }
 
 function renderRawFileEdit(edit: FileEdit): string {
   const tone = edit.change === "added" ? "emerald" : edit.change === "deleted" ? "rose" : "amber";
-  const delta = lineDeltaCounts(edit.before, edit.after);
-  const before =
-    edit.before === null
-      ? ""
-      : `<div class="raw-block"><p class="raw-label">Before</p><pre>${escapeHtml(edit.before)}</pre></div>`;
-  const after =
+  const ops = computeUnifiedDiff(edit.before, edit.after);
+  let added = 0;
+  let removed = 0;
+  for (const op of ops) {
+    if (op.kind === "add") added += 1;
+    else if (op.kind === "del") removed += 1;
+  }
+
+  const bodyHtml =
     edit.after === null
-      ? `<p class="raw-removed">This file is removed.</p>`
-      : `<div class="raw-block"><p class="raw-label">After</p><pre>${escapeHtml(edit.after)}</pre></div>`;
+      ? `<p class="raw-removed">This file is removed.</p>${renderUnifiedDiffHtml(ops)}`
+      : renderUnifiedDiffHtml(ops);
 
   return `<details class="diff-file">
   <summary>
@@ -1438,12 +1617,12 @@ function renderRawFileEdit(edit: FileEdit): string {
       <span class="badge badge-${tone}">${escapeHtml(edit.change)}</span>
       <code class="diff-path">${escapeHtml(edit.path)}</code>
     </span>
-    <span class="diff-delta" aria-label="${delta.added} lines added, ${delta.removed} lines removed">
-      ${delta.added > 0 ? `<span class="delta-add">+${delta.added}</span>` : ""}
-      ${delta.removed > 0 ? `<span class="delta-del">-${delta.removed}</span>` : ""}
+    <span class="diff-delta" aria-label="${added} lines added, ${removed} lines removed">
+      ${added > 0 ? `<span class="delta-add">+${added}</span>` : ""}
+      ${removed > 0 ? `<span class="delta-del">-${removed}</span>` : ""}
     </span>
   </summary>
-  <div class="diff-body">${before}${after}</div>
+  <div class="diff-body">${bodyHtml}</div>
 </details>`;
 }
 
@@ -1538,44 +1717,50 @@ code,pre{font-family:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospa
 .change-summary li{position:relative;padding-left:20px;color:var(--ink);font-size:.96rem}
 .change-summary li::before{content:"";position:absolute;left:0;top:.58em;width:7px;height:7px;border-radius:999px;background:var(--indigo)}
 
-.btn-studio{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:var(--indigo-bg);color:var(--indigo);border:1px solid var(--indigo-line);font-size:.84rem;font-weight:600;text-decoration:none;transition:background .15s ease,border-color .15s ease}
+.btn-studio{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:7px 14px;border-radius:999px;background:var(--indigo-bg);color:var(--indigo);border:1px solid var(--indigo-line);font-size:.84rem;font-weight:600;text-decoration:none;transition:background .15s ease,border-color .15s ease}
 .btn-studio:hover{background:#e0e7ff;border-color:#a5b4fc}
-.btn-live-link{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;background:var(--surface);color:var(--muted);border:1px solid var(--line);font-size:.82rem;font-weight:500;text-decoration:none}
+.btn-live-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:7px 13px;border-radius:999px;background:var(--surface);color:var(--muted);border:1px solid var(--line);font-size:.82rem;font-weight:500;text-decoration:none}
 .btn-live-link:hover{color:var(--ink);border-color:var(--line-strong)}
 
 /* Interactive Preview Stage */
 .stage-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:22px;overflow:hidden}
-.stage-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.stage-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
 @media(min-width:768px){.stage-toolbar{padding:14px 20px}}
-.device-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--recessed);padding:4px;border-radius:10px;border:1px solid var(--line);max-width:100%}
-.device-tab{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.82rem;font-weight:600;padding:6px 11px;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s ease,color .15s ease;white-space:nowrap}
+.device-tabs{display:inline-flex;flex-wrap:nowrap;gap:4px;background:var(--recessed);padding:4px;border-radius:10px;border:1px solid var(--line);max-width:100%}
+.device-tab{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.82rem;font-weight:600;min-height:38px;padding:6px 12px;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s ease,color .15s ease;white-space:nowrap}
 .device-tab:hover{color:var(--ink)}
 .device-tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(20,20,19,.08)}
+@media(max-width:639px){
+  .device-tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+  .device-tab{min-height:44px;padding:6px;font-size:.76rem;line-height:1.2;white-space:normal;text-align:center}
+  .btn-preview{width:100%}
+}
 
-.btn-preview{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);font-size:.86rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:background .15s ease,color .15s ease}
+.btn-preview{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);font-size:.86rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:background .15s ease,color .15s ease}
 .btn-preview:hover{background:var(--ink);color:#fff}
 
-.route-bar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fcfcfa;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.route-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fcfcfa;overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media(min-width:768px){.route-bar{padding:10px 20px}}
 .route-bar-label{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);flex:0 0 auto}
 .route-pill-wrap{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--surface);flex:0 0 auto;overflow:hidden}
 .route-pill-wrap[data-active="true"]{border-color:var(--indigo);background:var(--indigo-bg)}
-.route-pill-btn{appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.82rem;font-weight:600;padding:5px 10px 5px 12px;cursor:pointer;white-space:nowrap}
+.route-pill-btn{appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.82rem;font-weight:600;min-height:38px;padding:5px 10px 5px 12px;cursor:pointer;white-space:nowrap}
 .route-pill-wrap[data-active="true"] .route-pill-btn{color:var(--indigo)}
-.route-pill-ext{display:inline-flex;align-items:center;padding:5px 10px 5px 6px;font-size:.78rem;color:var(--muted);text-decoration:none;border-left:1px solid var(--line)}
+.route-pill-ext{display:inline-flex;align-items:center;justify-content:center;min-height:38px;min-width:34px;padding:5px 10px 5px 6px;font-size:.8rem;color:var(--muted);text-decoration:none;border-left:1px solid var(--line)}
 .route-pill-wrap[data-active="true"] .route-pill-ext{border-left-color:var(--indigo-line);color:var(--indigo)}
 .route-pill-ext:hover{color:var(--ink)}
+@media(max-width:959px){.route-pill-btn,.route-pill-ext,.frame-ext-link{min-height:44px}}
 
-.stage-canvas{background:var(--recessed);padding:16px;min-height:460px}
+.stage-canvas{background:var(--recessed);padding:10px;min-height:460px}
 @media(min-width:768px){.stage-canvas{padding:22px}}
 .stage-single{display:flex;justify-content:center;width:100%}
-.device-frame{background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(20,20,19,.07);width:100%;max-width:390px;transition:max-width .2s ease}
+.device-frame{background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(20,20,19,.07);width:100%;max-width:390px}
 .device-frame[data-mode="desktop"]{max-width:100%}
-.frame-chrome{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#f7f6f2;border-bottom:1px solid var(--line);font-size:.76rem;color:var(--muted)}
+.frame-chrome{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px;min-height:40px;background:#f7f6f2;border-bottom:1px solid var(--line);font-size:.76rem;color:var(--muted)}
 .frame-dots{display:inline-flex;gap:5px;flex:0 0 auto}
 .frame-dots span{width:8px;height:8px;border-radius:999px;background:#d7d5cc}
 .frame-url{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-family:ui-monospace,Menlo,monospace;color:var(--muted)}
-.frame-ext-link{flex:0 0 auto;font-size:.75rem;font-weight:600;color:var(--indigo);text-decoration:none}
+.frame-ext-link{display:inline-flex;align-items:center;flex:0 0 auto;font-size:.78rem;font-weight:600;color:var(--indigo);text-decoration:none}
 .frame-viewport{position:relative;width:100%;height:560px;overflow:hidden;background:#fff}
 .frame-viewport iframe{display:block;border:0;width:100%;height:100%;background:#fff;transform-origin:top left}
 .device-frame[data-mode="desktop"] .frame-viewport{height:600px}
@@ -1586,7 +1771,7 @@ code,pre{font-family:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospa
 .split-pane{background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
 .split-pane-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f7f6f2;border-bottom:1px solid var(--line);font-size:.8rem;font-weight:600}
 .split-viewport{position:relative;width:100%;height:520px;background:#fff;overflow:hidden}
-.split-viewport iframe{display:block;border:0;width:100%;height:100%;background:#fff}
+.split-viewport iframe{display:block;border:0;width:100%;height:100%;background:#fff;transform-origin:top left}
 .split-empty{padding:36px 20px;text-align:center;color:var(--muted);font-size:.9rem}
 
 .stage-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:11px 16px;border-top:1px solid var(--line);background:var(--surface);font-size:.82rem;color:var(--muted)}
@@ -1616,20 +1801,26 @@ code,pre{font-family:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospa
 
 /* Palette & Contrast Card */
 .color-list{display:grid;gap:10px}
-.color-row{display:grid;grid-template-columns:1fr;gap:8px;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fcfcfa}
-@media(min-width:640px){.color-row{grid-template-columns:minmax(130px,1fr) minmax(0,1.6fr) auto;align-items:center;gap:12px}}
+.color-row{display:grid;grid-template-columns:1fr;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fcfcfa}
+@media(min-width:680px){.color-row{grid-template-columns:minmax(115px,.85fr) minmax(0,2.5fr) auto;align-items:center;gap:12px}}
 .color-meta{display:flex;flex-direction:column;min-width:0}
 .color-label{font-size:.88rem;font-weight:600;color:var(--ink)}
-.token-key{font-size:.74rem;color:var(--muted)}
-.color-transition{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
-.swatch-pair{display:inline-flex;align-items:center;gap:6px;min-width:0}
-.swatch{width:22px;height:22px;border-radius:6px;border:1px solid rgba(20,20,19,.18);flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.token-key{font-size:.73rem;color:var(--muted)}
+.color-transition{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0}
+@media(min-width:680px){.color-transition{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}}
+.swatch-pair{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.swatch{width:24px;height:24px;border-radius:7px;border:1px solid rgba(20,20,19,.18);flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.swatch-meta{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.25}
+.color-human{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px}
+.color-name{font-size:.8rem;font-weight:600;color:var(--ink);white-space:nowrap}
+.color-hex{font-size:.71rem;color:var(--muted);background:var(--recessed);padding:1px 4px;border-radius:4px}
+.token-val-sub{font-size:.67rem;color:var(--muted);opacity:.85;white-space:nowrap}
 .swatch-empty{font-size:.76rem;font-weight:600;color:var(--emerald);background:var(--emerald-bg);padding:2px 7px;border-radius:6px}
 .token-val{font-size:.76rem;color:var(--ink);word-break:break-all}
 .muted-val{color:var(--muted)}
 .arrow{color:var(--muted);font-weight:600}
 .color-badge-col{display:flex;justify-content:flex-start}
-@media(min-width:640px){.color-badge-col{justify-content:flex-end}}
+@media(min-width:680px){.color-badge-col{justify-content:flex-end}}
 
 /* Typography & Layout Card */
 .design-grid{display:grid;grid-template-columns:1fr;gap:8px}
@@ -1679,9 +1870,9 @@ code,pre{font-family:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospa
 .finding-hint{margin:0;font-size:.8rem;color:var(--muted)}
 
 /* Collapsible Raw Exact Diff */
-.diff-list{display:grid;gap:8px}
-details.diff-file{border:1px solid var(--line);border-radius:var(--radius-sm);background:#fcfcfa;overflow:hidden}
-details.diff-file summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;font-size:.85rem;user-select:none}
+.diff-list{display:grid;gap:8px;min-width:0}
+details.diff-file{border:1px solid var(--line);border-radius:var(--radius-sm);background:#fcfcfa;overflow:hidden;min-width:0}
+details.diff-file summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 13px;font-size:.85rem;user-select:none}
 details.diff-file summary::-webkit-details-marker{display:none}
 details.diff-file[open] summary{border-bottom:1px solid var(--line);background:var(--surface)}
 .diff-summary-left{display:flex;align-items:center;gap:8px;min-width:0}
@@ -1689,9 +1880,18 @@ details.diff-file[open] summary{border-bottom:1px solid var(--line);background:v
 .diff-delta{display:inline-flex;gap:6px;font-family:ui-monospace,Menlo,monospace;font-size:.76rem;font-weight:700;flex:0 0 auto}
 .delta-add{color:var(--emerald)}
 .delta-del{color:var(--rose)}
-.diff-body{padding:12px 13px;display:grid;gap:10px;background:var(--surface)}
-.raw-label{margin:0 0 4px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
-.raw-block pre{margin:0;padding:10px 12px;background:var(--recessed);border:1px solid var(--line);border-radius:8px;font-size:.76rem;line-height:1.45;overflow-x:auto;white-space:pre-wrap;word-break:break-word;max-height:320px}
+.diff-body{padding:10px;display:grid;gap:8px;background:var(--surface);min-width:0}
+.ud-wrap{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:360px;background:#fbfbfa;max-width:100%}
+.ud-code{width:100%;border-collapse:collapse;font-family:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospace;font-size:.75rem;line-height:1.5}
+.ud-row.ud-add{background:#ecfdf5}
+.ud-row.ud-del{background:#fff1f2}
+.ud-ln,.ud-sig,.ud-txt{padding:1px 6px;vertical-align:top}
+.ud-ln{width:40px;min-width:40px;text-align:right;color:var(--muted);opacity:.65;user-select:none;border-right:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ud-sig{width:20px;min-width:20px;text-align:center;font-weight:700;user-select:none}
+.ud-add .ud-sig{color:var(--emerald)}
+.ud-del .ud-sig{color:var(--rose)}
+.ud-txt{white-space:pre;color:var(--ink);padding-right:12px}
+.ud-gap{padding:5px 14px;font-family:ui-monospace,Menlo,monospace;font-size:.72rem;color:var(--muted);background:var(--recessed);border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left}
 .raw-removed{margin:0;font-size:.84rem;color:var(--rose);font-weight:600}
 
 /* Sticky Mobile-First Passkey Approve Dock */
@@ -1965,18 +2165,36 @@ const afterIframe = document.getElementById("preview-iframe-after");
 const routeLabel = document.getElementById("frame-route-label");
 const openRouteLink = document.getElementById("frame-open-route");
 
-function updateDesktopScale() {
+function scaleIframeToContainer(iframe, container, virtualWidth, viewportHeight) {
+  if (!iframe || !container || iframe.hidden) return;
+  const avail = container.clientWidth;
+  if (!avail) return;
+  if (avail < virtualWidth) {
+    const scale = avail / virtualWidth;
+    iframe.style.width = virtualWidth + "px";
+    iframe.style.height = Math.round(viewportHeight / scale) + "px";
+    iframe.style.transform = "scale(" + scale.toFixed(4) + ")";
+  } else {
+    iframe.style.width = "100%";
+    iframe.style.height = "100%";
+    iframe.style.transform = "none";
+  }
+}
+
+function updatePreviewScales() {
+  if (activeDevice === "split") {
+    const splitTarget = window.innerWidth >= 860 ? 1440 : 390;
+    const beforeWrap = beforeIframe ? beforeIframe.parentElement : null;
+    const afterWrap = afterIframe ? afterIframe.parentElement : null;
+    scaleIframeToContainer(beforeIframe, beforeWrap, splitTarget, 520);
+    scaleIframeToContainer(afterIframe, afterWrap, splitTarget, 520);
+    return;
+  }
   if (!mainIframe || !frameViewport) return;
   if (activeDevice === "desktop") {
-    const avail = frameViewport.clientWidth || 1000;
-    const scale = Math.min(1, avail / 1440);
-    mainIframe.style.width = "1440px";
-    mainIframe.style.height = Math.round(600 / scale) + "px";
-    mainIframe.style.transform = "scale(" + scale + ")";
+    scaleIframeToContainer(mainIframe, frameViewport, 1440, 600);
   } else {
-    mainIframe.style.width = "100%";
-    mainIframe.style.height = "100%";
-    mainIframe.style.transform = "none";
+    scaleIframeToContainer(mainIframe, frameViewport, 390, 560);
   }
 }
 
@@ -2001,6 +2219,7 @@ function applyRoute(index) {
       beforeEmpty.hidden = false;
     }
   }
+  requestAnimationFrame(updatePreviewScales);
 }
 
 function applyDevice(device) {
@@ -2016,8 +2235,9 @@ function applyDevice(device) {
     if (stageSingle) stageSingle.hidden = false;
     if (stageSplit) stageSplit.hidden = true;
     if (deviceFrame) deviceFrame.dataset.mode = device;
-    updateDesktopScale();
   }
+  updatePreviewScales();
+  requestAnimationFrame(updatePreviewScales);
 }
 
 document.querySelectorAll(".device-tab").forEach((tab) => {
@@ -2033,7 +2253,13 @@ document.querySelectorAll("[data-route-index]").forEach((btn) => {
   });
 });
 
-window.addEventListener("resize", updateDesktopScale);
+window.addEventListener("resize", updatePreviewScales);
+if (typeof ResizeObserver === "function") {
+  const ro = new ResizeObserver(updatePreviewScales);
+  if (frameViewport) ro.observe(frameViewport);
+  document.querySelectorAll(".split-viewport").forEach((el) => ro.observe(el));
+}
+updatePreviewScales();
 
 function showResult(result) {
   if (result.status === "published") {
