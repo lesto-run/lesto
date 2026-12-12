@@ -93,6 +93,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@lesto/cms": "workspace:*",
+        "@lesto/cms-channels": "workspace:*",
       },
       "devDependencies": {
         "@cloudflare/workers-types": "5.20261208.1",
@@ -565,6 +566,17 @@
         "@simplewebauthn/server": "14.2.0",
         "marked": "15.0.12",
         "zod": "4.4.3",
+      },
+      "devDependencies": {
+        "@cloudflare/workers-types": "5.20261208.1",
+      },
+    },
+    "packages/cms-channels": {
+      "name": "@lesto/cms-channels",
+      "version": "0.0.0",
+      "dependencies": {
+        "@lesto/cms": "workspace:*",
+        "@lesto/errors": "workspace:*",
       },
       "devDependencies": {
         "@cloudflare/workers-types": "5.20261208.1",
@@ -1699,6 +1711,8 @@
     "@lesto/cloudflare": ["@lesto/cloudflare@workspace:packages/cloudflare"],
 
     "@lesto/cms": ["@lesto/cms@workspace:packages/cms"],
+
+    "@lesto/cms-channels": ["@lesto/cms-channels@workspace:packages/cms-channels"],
 
     "@lesto/content-components": ["@lesto/content-components@workspace:packages/content-components"],
 

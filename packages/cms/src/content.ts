@@ -133,5 +133,5 @@ export function siteContent(files: Files): SiteContent {
     }
     posts[slug] = { ...post.fields, body: post.body };
   }
-  return { site: site.fields, posts };
+  return { site: { ...site.fields, body: site.body }, posts };
 }

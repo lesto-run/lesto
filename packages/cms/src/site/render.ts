@@ -46,11 +46,12 @@ export function createSite(contentText: string): Site {
     return page(
       content.site.seoTitle,
       content.site.seoDescription,
-      `<h1>${escapeHtml(content.site.name)}</h1><p>${escapeHtml(content.site.tagline)}</p><ul>${posts}</ul>`,
+      `<h1>${escapeHtml(content.site.name)}</h1><p>${escapeHtml(content.site.tagline)}</p>${markdown.parse(content.site.body ?? "", { async: false })}<ul>${posts}</ul>`,
     );
   }
 
   function post(slug: string): string | null {
+    if (!Object.hasOwn(content.posts, slug)) return null;
     const entry = content.posts[slug];
     if (entry === undefined) return null;
     return page(

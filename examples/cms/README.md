@@ -53,7 +53,7 @@ Built on `@lesto/cms` (PREVIEW).
 ## What the owner can change
 
 - **Content, not design.** The owner's AI edits Markdown: `content/site/site.md` (name, tagline, SEO title and
-  description, `noindex`) and `content/posts/<name>.md` (title, summary, published date, body). The look of the site
+  description, `noindex`, and the home page text: hours, prices, phone, address) and `content/posts/<name>.md` (title, summary, published date, body). The look of the site
   is code; a developer changes it and ships it with `bun run deploy`.
 - **Every change waits for the owner.** The AI gets a review link, never a publish button. The owner opens the link,
   checks the private preview, and taps Approve. The AI can also plan an undo of the last change, which the owner
