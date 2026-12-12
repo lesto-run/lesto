@@ -56,12 +56,12 @@ size delta is measured in the report. Chat SDK stays the right choice for a sepa
    senders). Each sender gets 3 pair tries a day (each answered), so one stranger cannot burn the owner's code, and a wrong or
    expired code gets the same reply.
 3. The owner sends `pair 1234 5678` from the chat. The verified sender id becomes a paired identity: Sendblue
-   `number`, Slack `team:user`, Discord user id.
+   `number`, Slack `team:user`, Signal account UUID, Discord user id.
 4. A message from an unpaired identity changes nothing. It gets at most four replies a day: one "pair first" and up
    to three answers to `pair`. A new code from the passkey page gives every sender its tries back.
 5. A passkey reset bumps the generation. A paired identity from an older generation is dropped on its next message.
 
-Every inbound request is verified before parsing: Slack `v0` HMAC-SHA256 over `v0:ts:body` with a 5-minute window;
+Every inbound request is verified before parsing: the Signal bridge's HMAC with a 5-minute window; Slack `v0` HMAC-SHA256 over `v0:ts:body` with a 5-minute window;
 Discord Ed25519 over `timestamp + body`; Sendblue's shared `sb-signing-secret` header (Sendblue documents no HMAC and
 no timestamp), compared in constant time and refused when the setting is missing. Replays are dropped by message id
 (`message_handle`, `event_id`, interaction id) in D1. Settings live in the site's D1 `settings` table, never in Worker
@@ -73,13 +73,19 @@ The channel code gets a `SiteOperations` type with only the five operations plus
 reach `approveAndPublish`. A reply of "yes" or "approve" gets the review link again. After the owner approves, the
 wrapper sees the review page's publish result and sends a "live" notice to the chat that asked for the plan.
 
-## 5. Signal: deferred
+## 5. Signal: a bridge next to the owner's signal-cli
 
-Chat SDK's Signal adapter is community-tier (`@stibbons/chat-adapter-signal`). It drives a self-hosted `signal-cli`
-daemon, needs Node 24 and a long-running process, and its `handleWebhook()` returns 501
-(chat-sdk.dev/adapters/community/signal). Signal has no official bot API. Supporting it needs a `signal-cli` REST
-bridge on a host the owner runs, plus a registered phone number. That is a second always-on service, which goes
-against "one Worker per site", so Signal is deferred.
+Signal has no official bot API, and Chat SDK's community Signal adapter needs a Node 24 process (its
+`handleWebhook()` returns 501). `signal-cli daemon --http` offers a Server-Sent Events stream (`/api/v1/events`, which
+resumes with `Last-Event-ID` over its last 1,000 events) and JSON-RPC (`/api/v1/rpc`), with no auth and no webhook
+(signal-cli `HttpServerHandler.java`, `SseEventBuffer.java`).
+
+So the owner runs `scripts/signal-bridge.ts` on the machine that runs signal-cli. The bridge reads the local event
+stream, posts each message to `<site>/channels/signal` signed with HMAC-SHA256 of `<unix seconds>.<body>` and the
+`SIGNAL_BRIDGE_SECRET` setting (5-minute window), and sends the replies the site returns in the same response
+through local JSON-RPC. The owner's machine opens no port, and the daemon stays on localhost. The cost is one
+always-on process the owner runs, beside the Worker; the other channels need none. There is no "live" notice for
+Signal, because the site cannot reach the bridge. Group messages are ignored.
 
 ## Adapters
 
@@ -87,7 +93,11 @@ against "one Worker per site", so Signal is deferred.
 |---|---|---|---|
 | Sendblue (SMS/iMessage) | webhook, shared secret | `POST api.sendblue.com/api/send-message` | yes |
 | Slack | Events API `message.im`, signing secret | `chat.postMessage` with the bot token | yes |
+| Signal | the bridge posts signal-cli events, HMAC with the bridge secret | in the response; the bridge sends it | no |
 | Discord | slash command `/site` over HTTP interactions, Ed25519 | deferred reply, then edit `@original` | yes, when a bot token is set (DM) |
 
-All three acknowledge at once and do the model and upload work in `ctx.waitUntil`, because Slack and Discord need an
-answer within 3 seconds.
+Sendblue, Slack and Discord acknowledge at once and do the model and upload work in `ctx.waitUntil`, because Slack and
+Discord need an answer within 3 seconds. Signal answers in the response, which the bridge waits for.
+
+Slack also works without this adapter: Slackbot connects to `<site>/mcp` as a custom MCP server, like any AI app
+(checked live on 2026-12-11). The adapter stays as a second option, for a workspace without that feature.

@@ -3,6 +3,7 @@ import { isLestoError } from "@lesto/errors";
 
 import { discordAdapter } from "./adapters/discord";
 import { sendblueAdapter } from "./adapters/sendblue";
+import { signalAdapter } from "./adapters/signal";
 import { slackAdapter } from "./adapters/slack";
 import { DEFAULT_MODEL, workersAiAssistant, type AiBinding, type Assistant } from "./assistant";
 import { Conversation } from "./conversation";
@@ -120,6 +121,7 @@ export function channelsFetch<E extends ChannelsEnv, R extends Request, C extend
   const adapters: Readonly<Record<ChannelKind, ChannelAdapter>> = {
     sendblue: sendblueAdapter(fetcher),
     slack: slackAdapter(fetcher),
+    signal: signalAdapter(),
     discord: discordAdapter(fetcher),
   };
 
@@ -158,7 +160,12 @@ export function channelsFetch<E extends ChannelsEnv, R extends Request, C extend
   ): Promise<Response> {
     const settings = await readChannelSettings(env.DB);
     const received = await adapter.receive(request, settings, now());
-    if ("message" in received) ctx.waitUntil(answerMessage(env, received, settings));
+    if (!("message" in received)) return received.response;
+    if (received.inlineResponse !== undefined) {
+      await answerMessage(env, received, settings);
+      return received.inlineResponse();
+    }
+    ctx.waitUntil(answerMessage(env, received, settings));
     return received.response;
   }
 

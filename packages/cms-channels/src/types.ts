@@ -2,9 +2,9 @@ import type { PlanView } from "@lesto/cms";
 
 import type { ChannelSettings } from "./settings";
 
-export type ChannelKind = "sendblue" | "slack" | "discord";
+export type ChannelKind = "sendblue" | "slack" | "signal" | "discord";
 
-export const CHANNEL_KINDS: readonly ChannelKind[] = ["sendblue", "slack", "discord"];
+export const CHANNEL_KINDS: readonly ChannelKind[] = ["sendblue", "slack", "signal", "discord"];
 
 /** A message whose signature was verified: who sent it, the platform's id for it, and where replies go. */
 export interface Inbound {
@@ -24,6 +24,8 @@ export type Received =
       readonly response: Response;
       readonly message: Inbound;
       readonly reply: (text: string) => Promise<void>;
+      /** Set when the replies travel back in this request's response (Signal's bridge), not in a later send. */
+      readonly inlineResponse?: () => Response;
     };
 
 export interface ChannelAdapter {

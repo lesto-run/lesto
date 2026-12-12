@@ -11,6 +11,7 @@ export const ORIGIN = "https://site.example.test";
 export const GOOD_PASSKEY = { id: "pinned", response: { clientDataJSON: "x" } };
 export const SENDBLUE_SECRET = "sendblue-webhook-secret";
 export const SLACK_SECRET = "slack-signing-secret";
+export const SIGNAL_SECRET = "signal-bridge-secret";
 export const DISCORD_APP = "1234567890";
 export const SITE_FILE = "content/site/site.md";
 export const SITE_MD = "---\nname: Corner Bakery\n---\nOpen Saturday 8 to 4.\n";
@@ -204,6 +205,8 @@ export async function configureAll(db: D1Database, discordPublicKeyHex: string):
   await putSetting(db, "DISCORD_PUBLIC_KEY", discordPublicKeyHex);
   await putSetting(db, "DISCORD_APPLICATION_ID", DISCORD_APP);
   await putSetting(db, "DISCORD_BOT_TOKEN", "discord-bot-token");
+  await putSetting(db, "SIGNAL_BRIDGE_SECRET", SIGNAL_SECRET);
+  await putSetting(db, "SIGNAL_NUMBER", "+15550002222");
 }
 
 export function sendblueRequest(
@@ -225,6 +228,44 @@ export function sendblueRequest(
       is_outbound: false,
       service: "iMessage",
     }),
+  });
+}
+
+/** What the Signal bridge posts: a signal-cli receive event, signed with the bridge secret. */
+export async function signalRequest(
+  text: string,
+  nowMs: number,
+  options: {
+    from?: string;
+    sentAt?: number;
+    signedAt?: number;
+    secret?: string;
+    group?: boolean;
+  } = {},
+): Promise<Request> {
+  const body = JSON.stringify({
+    account: "+15550002222",
+    envelope: {
+      sourceUuid: options.from ?? "uuid-stranger",
+      sourceNumber: "+15557654321",
+      timestamp: options.sentAt ?? nowMs,
+      dataMessage: {
+        timestamp: options.sentAt ?? nowMs,
+        message: text,
+        ...(options.group === true ? { groupInfo: { groupId: "g1" } } : {}),
+      },
+    },
+  });
+  const timestamp = String(Math.floor((options.signedAt ?? nowMs) / 1000));
+  const signature = await hmacSha256Hex(options.secret ?? SIGNAL_SECRET, `${timestamp}.${body}`);
+  return new Request(`${ORIGIN}/channels/signal`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-signal-bridge-timestamp": timestamp,
+      "x-signal-bridge-signature": signature,
+    },
+    body,
   });
 }
 

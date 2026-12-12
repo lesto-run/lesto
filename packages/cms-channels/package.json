@@ -1,7 +1,7 @@
 {
   "name": "@lesto/cms-channels",
   "version": "0.0.0",
-  "description": "PREVIEW (not part of the supported v1 surface) — chat channels for @lesto/cms: the owner changes their site from SMS/iMessage (Sendblue), Slack or Discord. A message becomes a planned change through the same site operations the MCP tools call; the chat gets the plan summary and the review link, and approval stays the passkey tap on the review page. Dependency-free webhook adapters on the site Worker. Experimental, coverage-gate-exempt (declares no test:cov).",
+  "description": "PREVIEW (not part of the supported v1 surface) — chat channels for @lesto/cms: the owner changes their site from SMS/iMessage (Sendblue), Slack, Signal or Discord. A message becomes a planned change through the same site operations the MCP tools call; the chat gets the plan summary and the review link, and approval stays the passkey tap on the review page. Dependency-free webhook adapters on the site Worker. Experimental, coverage-gate-exempt (declares no test:cov).",
   "type": "module",
   "private": true,
   "sideEffects": false,
@@ -9,6 +9,10 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./signal-bridge": {
+      "types": "./src/signal-bridge.ts",
+      "import": "./src/signal-bridge.ts"
     }
   },
   "scripts": {
@@ -23,6 +27,7 @@
     "cms",
     "chat",
     "slack",
+    "signal",
     "discord",
     "sms",
     "imessage",
