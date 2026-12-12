@@ -2253,13 +2253,42 @@ document.querySelectorAll("[data-route-index]").forEach((btn) => {
   });
 });
 
+let syncingScroll = false;
+function wireSplitScrollSync(source, target) {
+  if (!source || !target) return;
+  source.addEventListener("load", () => {
+    try {
+      const win = source.contentWindow;
+      if (!win) return;
+      win.addEventListener("scroll", () => {
+        if (syncingScroll || activeDevice !== "split") return;
+        syncingScroll = true;
+        try {
+          target.contentWindow?.scrollTo({ top: win.scrollY, behavior: "instant" });
+        } catch {
+          // Cross-origin frame safeguard
+        }
+        requestAnimationFrame(() => { syncingScroll = false; });
+      }, { passive: true });
+    } catch {
+      // Cross-origin frame safeguard
+    }
+  });
+}
+wireSplitScrollSync(beforeIframe, afterIframe);
+wireSplitScrollSync(afterIframe, beforeIframe);
+
 window.addEventListener("resize", updatePreviewScales);
 if (typeof ResizeObserver === "function") {
   const ro = new ResizeObserver(updatePreviewScales);
   if (frameViewport) ro.observe(frameViewport);
   document.querySelectorAll(".split-viewport").forEach((el) => ro.observe(el));
 }
-updatePreviewScales();
+if (window.innerWidth >= 960) {
+  applyDevice("desktop");
+} else {
+  updatePreviewScales();
+}
 
 function showResult(result) {
   if (result.status === "published") {
