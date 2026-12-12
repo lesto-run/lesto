@@ -71,8 +71,9 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 // Called through a wrapper, like the Worker code: some runtimes refuse a fetch called off globalThis.
 const globalFetch: Fetch = (input, init) => fetch(input, init);
 
-class RetryableFailure extends Error {
-  override readonly name = "RetryableFailure";
+/** A failure that another attempt cannot fix, such as the site refusing the signature. Everything else is retried. */
+class FinalFailure extends Error {
+  override readonly name = "FinalFailure";
 }
 
 async function withRetries<T>(work: () => Promise<T>, options: SignalBridgeOptions): Promise<T> {
@@ -82,8 +83,7 @@ async function withRetries<T>(work: () => Promise<T>, options: SignalBridgeOptio
       return await work();
     } catch (error) {
       const isLastAttempt = attempt >= DELIVERY_ATTEMPTS;
-      const mayRetry = error instanceof RetryableFailure || error instanceof TypeError;
-      if (isLastAttempt || !mayRetry) throw error;
+      if (isLastAttempt || error instanceof FinalFailure) throw error;
       await sleep(RETRY_PAUSE_MS * attempt);
     }
   }
@@ -126,8 +126,8 @@ export async function forwardSignalEvent(
       },
       body,
     });
-    if (answer.status >= 500) throw new RetryableFailure(`The site answered ${answer.status}.`);
-    if (!answer.ok) throw new Error(`The site refused the message (${answer.status}).`);
+    if (answer.status >= 500) throw new Error(`The site answered ${answer.status}.`);
+    if (!answer.ok) throw new FinalFailure(`The site refused the message (${answer.status}).`);
     const { replies } = (await answer.json()) as { replies?: unknown };
     return Array.isArray(replies) ? replies.filter((reply) => typeof reply === "string") : [];
   }, options);
@@ -147,10 +147,10 @@ export async function forwardSignalEvent(
           },
         }),
       });
-      if (!sent.ok) throw new RetryableFailure(`signal-cli answered ${sent.status}.`);
+      if (!sent.ok) throw new Error(`signal-cli answered ${sent.status}.`);
       const result = (await sent.json()) as { error?: { message?: string } };
       if (result.error !== undefined)
-        throw new RetryableFailure(
+        throw new Error(
           `signal-cli did not send the reply: ${result.error.message ?? "no reason"}`,
         );
     }, options);

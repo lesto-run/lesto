@@ -181,3 +181,38 @@ test("the bridge sends the site only what it reads, not names, quotes or contact
   assert.doesNotMatch(posted, /Owner Name|secret quote/);
   assert.match(posted, /"message":"hi"/);
 });
+
+test("a refused connection, which Bun reports as a plain Error, is retried like a 5xx", async () => {
+  const site = recorder(["Planned: …"]);
+  let failures = 2;
+  const sent = await forwardSignalEvent(EVENT, {
+    daemonUrl: DAEMON,
+    siteOrigin: SITE,
+    secret: SECRET,
+    sleep: async () => undefined,
+    fetch: async (url, init) => {
+      if (failures-- > 0)
+        throw Object.assign(new Error("Unable to connect"), { code: "ConnectionRefused" });
+      return site.fetch(url, init);
+    },
+  });
+  assert.equal(sent, 1);
+});
+
+test("a site that refuses the message (a 4xx, e.g. a wrong secret) is not retried", async () => {
+  let posts = 0;
+  await assert.rejects(
+    forwardSignalEvent(EVENT, {
+      daemonUrl: DAEMON,
+      siteOrigin: SITE,
+      secret: SECRET,
+      sleep: async () => undefined,
+      fetch: async () => {
+        posts += 1;
+        return new Response("no", { status: 401 });
+      },
+    }),
+    /refused the message \(401\)/,
+  );
+  assert.equal(posts, 1);
+});
