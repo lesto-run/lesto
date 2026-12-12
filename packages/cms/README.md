@@ -25,7 +25,7 @@ custom connector. [`examples/cms/README.md`](../../examples/cms/README.md) has e
   (`@cloudflare/workers-oauth-provider`), MCP tools `read_site`, `change_plan`, `plan_status`, `undo_last_change` and
   `discard_plan`, a review page with a private preview of the exact version, and a passkey Approve that deploys it.
 - **Owners change content, not design.** The content model today is `content/site/site.md` (name, tagline, SEO
-  title and description, `noindex`) and `content/posts/*.md` (title, summary, published date, body). The design is
+  title and description, `noindex`, and the home page text) and `content/posts/*.md` (title, summary, published date, body). The design is
   code that a developer changes and ships with `bun run deploy`.
 - **Workers Paid is required.** Measured CPU time is 18 ms per request at p90; the Free plan allows 10 ms.
 - **No hosted service.** Nothing runs outside the owner's account.

@@ -73,7 +73,7 @@ export function tokenSteps(workerName: string): string[] {
 }
 
 export function siteMarkdown(businessName: string): string {
-  return `---\nname: ${businessName}\ntagline: Welcome to ${businessName}.\nseoTitle: ${businessName}\nseoDescription: ${businessName} — the new website is on its way.\nnoindex: true\n---\n`;
+  return `---\nname: ${businessName}\ntagline: Welcome to ${businessName}.\nseoTitle: ${businessName}\nseoDescription: ${businessName} — the new website is on its way.\nnoindex: true\n---\n\nAsk your AI to add your hours, prices, phone number and address here.\n`;
 }
 
 export function welcomeMarkdown(businessName: string, today: string): string {

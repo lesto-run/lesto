@@ -45,7 +45,7 @@ function buildServer(control: SiteControl): McpServer {
     "change_plan",
     {
       description:
-        "Plan a change to the owner's site. Uploads a private preview version and returns a review link for the owner; send them that link (the preview opens only from it). Never changes the live site. The owner approves on the review page with their passkey, and that approval publishes. Set a file to null to delete it. Files: content/site/site.md (name, tagline, seoTitle, seoDescription; noindex: true hides the site from search) and content/posts/<lowercase-name>.md (title, summary, published date), each with a --- field block.",
+        "Plan a change to the owner's site. Uploads a private preview version and returns a review link for the owner; send them that link (the preview opens only from it). Never changes the live site. The owner approves on the review page with their passkey, and that approval publishes. Set a file to null to delete it. Files: content/site/site.md (fields name, tagline, seoTitle, seoDescription; noindex: true hides the site from search; the Markdown after its --- block is the home page text, the place for hours, prices, phone and address) and content/posts/<lowercase-name>.md (fields title, summary, published date, then the post body), each starting with a --- field block.",
       inputSchema: {
         changes: z
           .array(z.string().min(1))

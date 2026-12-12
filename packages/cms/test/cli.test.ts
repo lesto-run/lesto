@@ -46,7 +46,7 @@ test("setup takes an empty account to a live noindex site, a passkey setup link 
   const files = (account.bootstraps[0] as { files: Record<string, string> }).files;
   assert.match(
     files["content/site/site.md"] ?? "",
-    /^---\nname: Anaheim Heating\n[\s\S]*noindex: true\n---\n$/,
+    /^---\nname: Anaheim Heating\n[\s\S]*noindex: true\n---\n\nAsk your AI to add your hours/,
   );
   assert.match(files["content/posts/welcome.md"] ?? "", /published: 2026-12-11/);
 });
