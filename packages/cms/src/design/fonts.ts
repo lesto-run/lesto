@@ -72,7 +72,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Instrument Serif",
     category: "serif",
     cssFamily: "Instrument Serif",
-    fallbackStack: 'Georgia, "Times New Roman", serif',
+    fallbackStack: 'Georgia,"Times New Roman",serif',
     weights: [400],
     fallbackMetrics: {
       baseFont: "Georgia",
@@ -87,7 +87,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Fraunces",
     category: "serif",
     cssFamily: "Fraunces",
-    fallbackStack: 'Georgia, "Times New Roman", serif',
+    fallbackStack: 'Georgia,"Times New Roman",serif',
     weights: [400, 600, 700],
     fallbackMetrics: {
       baseFont: "Georgia",
@@ -102,7 +102,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Newsreader",
     category: "serif",
     cssFamily: "Newsreader",
-    fallbackStack: 'Georgia, "Times New Roman", serif',
+    fallbackStack: 'Georgia,"Times New Roman",serif',
     weights: [400, 500, 600, 700],
     fallbackMetrics: {
       baseFont: "Georgia",
@@ -117,7 +117,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Playfair Display",
     category: "serif",
     cssFamily: "Playfair Display",
-    fallbackStack: 'Georgia, "Times New Roman", serif',
+    fallbackStack: 'Georgia,"Times New Roman",serif',
     weights: [400, 600, 700],
     fallbackMetrics: {
       baseFont: "Georgia",
@@ -132,7 +132,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Plus Jakarta Sans",
     category: "sans",
     cssFamily: "Plus Jakarta Sans",
-    fallbackStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
     weights: [400, 500, 600, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -147,7 +147,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Inter",
     category: "sans",
     cssFamily: "Inter",
-    fallbackStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
     weights: [400, 500, 600, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -162,7 +162,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "DM Sans",
     category: "sans",
     cssFamily: "DM Sans",
-    fallbackStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
     weights: [400, 500, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -177,7 +177,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Space Grotesk",
     category: "sans",
     cssFamily: "Space Grotesk",
-    fallbackStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
     weights: [400, 500, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -192,7 +192,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "Manrope",
     category: "sans",
     cssFamily: "Manrope",
-    fallbackStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    fallbackStack: 'system-ui,-apple-system,"Segoe UI",sans-serif',
     weights: [400, 500, 600, 700],
     fallbackMetrics: {
       baseFont: "Arial",
@@ -207,7 +207,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "JetBrains Mono",
     category: "mono",
     cssFamily: "JetBrains Mono",
-    fallbackStack: 'ui-monospace, "SFMono-Regular", Menlo, monospace',
+    fallbackStack: 'ui-monospace,"SFMono-Regular",Menlo,monospace',
     weights: [400, 500, 700],
     fallbackMetrics: {
       baseFont: "Courier New",
@@ -222,7 +222,7 @@ export const CURATED_FONTS: Readonly<Record<FontId, FontSpec>> = {
     label: "IBM Plex Mono",
     category: "mono",
     cssFamily: "IBM Plex Mono",
-    fallbackStack: 'ui-monospace, "SFMono-Regular", Menlo, monospace',
+    fallbackStack: 'ui-monospace,"SFMono-Regular",Menlo,monospace',
     weights: [400, 500, 600],
     fallbackMetrics: {
       baseFont: "Courier New",
@@ -257,7 +257,7 @@ function renderSelfHostedFaces(spec: FontSpec): string {
   return spec.weights
     .map(
       (weight) =>
-        `@font-face{font-family:"${spec.cssFamily}";font-weight:${weight};font-display:swap;src:url("${spec.woff2Path(weight)}") format("woff2")}`,
+        `@font-face{font-family:"${spec.cssFamily}";font-weight:${weight};font-display:swap;src:url(${spec.woff2Path(weight)}) format("woff2")}`,
     )
     .join("");
 }

@@ -4,7 +4,6 @@ import {
   faqPageJsonLd,
   localBusinessJsonLd,
   metaTags,
-  ogImage,
   robots,
   sitemap,
   type SitemapUrl,
@@ -14,8 +13,10 @@ import { CONTROL_PATH_PREFIXES } from "../config";
 import type { SiteContent } from "../content";
 import { pageKeyToPathname } from "../content";
 import {
+  CURATED_FONTS,
   compileStylesheet,
   compileTheme,
+  parseColor,
   type CompiledTheme,
   type Page,
   type Theme,
@@ -228,6 +229,47 @@ function buildMetaBlock(input: {
   return `${robotsTag}${seo}${twitter}`;
 }
 
+function colorToHex(raw: string | undefined, fallback: string): string {
+  if (raw === undefined) return fallback;
+  const parsed = parseColor(raw);
+  if (parsed === null) return fallback;
+  const [r, g, b] = parsed.srgb;
+  const hex = [r, g, b]
+    .map((ch) =>
+      Math.round(Math.max(0, Math.min(1, ch)) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("");
+  return `#${hex}`;
+}
+
+function wrapSvgLines(text: string, maxChars: number, maxLines: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = "";
+  let truncated = false;
+  for (const word of words) {
+    const candidate = current === "" ? word : `${current} ${word}`;
+    if (candidate.length <= maxChars || current === "") {
+      current = candidate;
+    } else if (lines.length < maxLines - 1) {
+      lines.push(current);
+      current = word;
+    } else {
+      truncated = true;
+      break;
+    }
+  }
+  if (current !== "") lines.push(current);
+  if (truncated && lines.length > 0) {
+    const last = lines[lines.length - 1] ?? "";
+    lines[lines.length - 1] = `${last.replace(/[.,;:\s]+$/, "")}…`;
+  }
+  return lines.slice(0, maxLines);
+}
+
 export function createSite(contentText: string): Site {
   const content = JSON.parse(contentText) as SiteContent;
   const pages: Readonly<Record<string, Page>> = content.pages ?? {};
@@ -379,7 +421,7 @@ export function createSite(contentText: string): Site {
       needsMapFrame: false,
     };
 
-    const mainHtml = `<section class="cms-section cms-prose-sec" data-surface="default" data-variant="article"><div class="cms-wrap"><article class="cms-prose"><p class="cms-eyebrow">Article · ${escapeHtml(entry.published ?? "")}</p><h1>${escapeHtml(entry.title ?? slug)}</h1><p class="cms-lead">${escapeHtml(entry.summary ?? "")}</p>${bodyHtml}</article></div></section>`;
+    const mainHtml = `<section data-surface="default" data-variant="article"><div class="cw"><article class="cpr"><p class="ce">Article · ${escapeHtml(entry.published ?? "")}</p><h1>${escapeHtml(entry.title ?? slug)}</h1><p class="cl">${escapeHtml(entry.summary ?? "")}</p>${bodyHtml}</article></div></section>`;
     return renderStructuredShell({
       title: entry.seoTitle ?? entry.title ?? slug,
       description: entry.summary ?? content.site.seoDescription ?? "",
@@ -436,22 +478,56 @@ export function createSite(contentText: string): Site {
   }
 
   function renderFaviconSvg(): string {
-    const bg = compiledTheme?.palette.primary ?? "#1b1b1b";
-    const fg = compiledTheme?.palette.primaryForeground ?? "#ffffff";
+    const bg = colorToHex(compiledTheme?.palette.primary, "#1b1b1b");
+    const fg = colorToHex(compiledTheme?.palette.primaryForeground, "#ffffff");
+    const radius = compiledTheme?.layout.radius === "none" ? 0 : 14;
+    const headingSpec =
+      compiledTheme === null ? undefined : CURATED_FONTS[compiledTheme.typography.headingFont];
+    const fontFamily =
+      headingSpec?.category === "serif" ? "Georgia,serif" : "system-ui,-apple-system,sans-serif";
     const initial = (content.site.name ?? "L").trim().charAt(0).toUpperCase() || "L";
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${escapeHtml(bg)}"/><text x="32" y="43" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="700" fill="${escapeHtml(fg)}">${escapeHtml(initial)}</text></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="${radius}" fill="${escapeHtml(bg)}"/><text x="32" y="34" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-size="34" font-weight="700" fill="${escapeHtml(fg)}">${escapeHtml(initial)}</text></svg>`;
   }
 
   function renderOgSvg(origin: string): string {
     const title = content.site.name ?? "Lesto Site";
     const description = content.site.tagline ?? content.site.seoDescription ?? "";
     const host = new URL(origin).host;
-    return ogImage({
-      title,
-      ...(description === "" ? {} : { description }),
-      wordmark: title,
-      footer: host,
-    });
+    const bg = colorToHex(compiledTheme?.palette.darkBackground, "#141923");
+    const fg = colorToHex(compiledTheme?.palette.darkForeground, "#f6f7f9");
+    const muted = colorToHex(compiledTheme?.palette.darkMuted, "#b2bac8");
+    const primary = colorToHex(compiledTheme?.palette.primary, "#2563eb");
+    const primaryFg = colorToHex(compiledTheme?.palette.primaryForeground, "#ffffff");
+    const accent = colorToHex(compiledTheme?.palette.accent, "#c26d2c");
+    const border = colorToHex(compiledTheme?.palette.darkBorder, "#2b3342");
+    const radius = compiledTheme?.layout.radius === "none" ? 0 : 14;
+    const headingSpec =
+      compiledTheme === null ? undefined : CURATED_FONTS[compiledTheme.typography.headingFont];
+    const headingFamily =
+      headingSpec?.category === "serif" ? "Georgia,serif" : "system-ui,-apple-system,sans-serif";
+    const initial = title.trim().charAt(0).toUpperCase() || "L";
+    const badge = compiledTheme?.brand.badgeText;
+
+    const titleLines = wrapSvgLines(title, 26, 2);
+    const descLines = wrapSvgLines(description, 52, 2);
+    const titleStartY = titleLines.length > 1 ? 268 : 292;
+    const descStartY = titleStartY + titleLines.length * 76 + 26;
+
+    const titleSvg = titleLines
+      .map(
+        (line, idx) =>
+          `<text x="88" y="${titleStartY + idx * 76}" font-family="${headingFamily}" font-size="64" font-weight="700" letter-spacing="-1.5" fill="${escapeHtml(fg)}">${escapeHtml(line)}</text>`,
+      )
+      .join("");
+    const descSvg = descLines
+      .map(
+        (line, idx) =>
+          `<text x="88" y="${descStartY + idx * 42}" font-family="system-ui,-apple-system,sans-serif" font-size="28" fill="${escapeHtml(muted)}">${escapeHtml(line)}</text>`,
+      )
+      .join("");
+    const metaRight = badge === undefined ? host : `${badge}  ·  ${host}`;
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${escapeHtml(bg)}"/><rect x="0" y="0" width="1200" height="8" fill="${escapeHtml(primary)}"/><rect x="48" y="48" width="1104" height="534" rx="${radius}" fill="none" stroke="${escapeHtml(border)}" stroke-width="1.5"/><rect x="88" y="96" width="60" height="60" rx="${radius === 0 ? 0 : 12}" fill="${escapeHtml(primary)}"/><text x="118" y="128" text-anchor="middle" dominant-baseline="central" font-family="${headingFamily}" font-size="32" font-weight="700" fill="${escapeHtml(primaryFg)}">${escapeHtml(initial)}</text><rect x="88" y="192" width="56" height="4" fill="${escapeHtml(accent)}"/>${titleSvg}${descSvg}<line x1="88" y1="518" x2="1112" y2="518" stroke="${escapeHtml(border)}" stroke-width="1"/><text x="88" y="556" font-family="ui-monospace,Menlo,monospace" font-size="20" fill="${escapeHtml(muted)}">${escapeHtml(metaRight)}</text></svg>`;
   }
 
   function htmlResponse(
@@ -632,7 +708,7 @@ export function createSite(contentText: string): Site {
               type: "website",
               noindex: true,
               ogImageHref: `${url.origin}/og.svg`,
-              mainHtml: `<section class="cms-section" data-surface="default" data-variant="centered"><div class="cms-wrap"><div class="cms-col"><p class="cms-eyebrow">404</p><h1>Page not found</h1><p class="cms-lead">The page you requested does not exist or has moved.</p><div class="cms-row"><a class="cms-btn cms-btn--primary" href="/">Return home</a></div></div></div></section>`,
+              mainHtml: `<section class="vct" data-surface="default" data-variant="centered"><div class="cw"><div class="cc"><p class="ce">404</p><h1>Page not found</h1><p class="cl">The page you requested does not exist or has moved.</p><div class="cr"><a class="bt b1" href="/">Return home</a></div></div></div></section>`,
               headerHtml: renderHeader({
                 siteName: content.site.name ?? "Site",
                 tagline: content.site.tagline ?? "",

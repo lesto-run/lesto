@@ -116,9 +116,17 @@ function renderMediaFigure(
   const caption =
     ref.caption === undefined
       ? ""
-      : `<figcaption class="cms-muted cms-sm" style="padding:.55rem .85rem">${escapeHtml(ref.caption)}</figcaption>`;
-  return `<figure class="cms-media">${picture}${caption}</figure>`;
+      : `<figcaption class="cm csm">${escapeHtml(ref.caption)}</figcaption>`;
+  return `<figure class="cm2">${picture}${caption}</figure>`;
 }
+
+const CTA_STYLE_CLASS: Readonly<Record<string, string>> = {
+  primary: "bt b1",
+  secondary: "bt b2",
+  ghost: "bt bg",
+  phone: "bt bp",
+  outline: "bt",
+};
 
 function renderCta(
   cta: Cta,
@@ -126,11 +134,32 @@ function renderCta(
   fieldPrefix?: string,
 ): string {
   const style = cta.style ?? defaultStyle;
-  const cls = style === "outline" ? "cms-btn" : `cms-btn cms-btn--${style}`;
+  const cls = CTA_STYLE_CLASS[style] ?? "bt";
   const dataField =
     fieldPrefix === undefined ? "" : ` data-cms-field="${escapeHtml(fieldPrefix)}.label"`;
   return `<a class="${cls}" href="${escapeHtml(cta.href)}"${dataField}>${escapeHtml(cta.label)}</a>`;
 }
+
+const VARIANT_CLASS: Readonly<Record<string, string>> = {
+  centered: "vct",
+  editorial: "ved",
+  "full-bleed": "vfb",
+  asymmetric: "vas",
+  "offset-grid": "vog",
+  "editorial-pull": "vep",
+  bento: "vbn",
+  "editorial-list": "vel",
+  monumental: "vmn",
+  "split-cta": "vsc",
+  "editorial-quote": "veq",
+  masonry: "vms",
+  "split-story": "vst",
+  grid: "vgr",
+  "two-column": "v2c",
+  split: "vsp",
+  "editorial-banner": "veb",
+  "case-study": "vlg",
+};
 
 function sectionAttrs(
   section: Section,
@@ -143,7 +172,9 @@ function sectionAttrs(
   const spacing =
     section.spacing === undefined ? "" : ` data-spacing="${escapeHtml(section.spacing)}"`;
   const align = section.align === undefined ? "" : ` data-align="${escapeHtml(section.align)}"`;
-  return `${idAttr} class="cms-section ${extraClass}" data-surface="${escapeHtml(surface)}" data-variant="${escapeHtml(variant)}"${spacing}${align} data-cms-section-index="${index}" data-cms-section-type="${escapeHtml(section.type)}"`;
+  const classes = [extraClass, VARIANT_CLASS[variant]].filter(Boolean).join(" ");
+  const classAttr = classes === "" ? "" : ` class="${classes}"`;
+  return `${idAttr}${classAttr} data-surface="${escapeHtml(surface)}" data-variant="${escapeHtml(variant)}"${spacing}${align} data-cms-section-index="${index}" data-cms-section-type="${escapeHtml(section.type)}"`;
 }
 
 function takeHeadingTag(ctx: RenderContext): "h1" | "h2" {
@@ -165,10 +196,10 @@ function renderSectionHeader(
   const eyebrowHtml =
     eyebrow === undefined
       ? ""
-      : `<p class="cms-eyebrow" data-cms-field="eyebrow">${escapeHtml(eyebrow)}</p>`;
+      : `<p class="ce" data-cms-field="eyebrow">${escapeHtml(eyebrow)}</p>`;
   const leadHtml =
-    lead === undefined ? "" : `<p class="cms-lead" data-cms-field="lead">${escapeHtml(lead)}</p>`;
-  return `<div class="cms-head">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(heading)}</${tag}>${leadHtml}</div>`;
+    lead === undefined ? "" : `<p class="cl" data-cms-field="lead">${escapeHtml(lead)}</p>`;
+  return `<div class="ch">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(heading)}</${tag}>${leadHtml}</div>`;
 }
 
 function formatDays(days: string | readonly string[]): string {
@@ -183,7 +214,7 @@ export function renderHeader(ctx: RenderContext): string {
   const badgeHtml =
     ctx.theme.brand.badgeText === undefined
       ? ""
-      : `<span class="cms-badge cms-sm">${escapeHtml(ctx.theme.brand.badgeText)}</span>`;
+      : `<span class="cbg csm">${escapeHtml(ctx.theme.brand.badgeText)}</span>`;
 
   let logoHtml = "";
   if (ctx.theme.brand.logoMediaHash !== undefined) {
@@ -204,10 +235,10 @@ export function renderHeader(ctx: RenderContext): string {
         const subItems = item.children
           .map(
             (child) =>
-              `<a href="${escapeHtml(child.href)}"><span>${escapeHtml(child.label)}</span>${child.description === undefined ? "" : `<span class="cms-muted cms-sm" style="display:block;font-weight:400">${escapeHtml(child.description)}</span>`}</a>`,
+              `<a href="${escapeHtml(child.href)}"><span>${escapeHtml(child.label)}</span>${child.description === undefined ? "" : `<span class="cm csm" style="font-weight:400">${escapeHtml(child.description)}</span>`}</a>`,
           )
           .join("");
-        return `<details class="cms-dropdown"><summary>${escapeHtml(item.label)}</summary><div class="cms-dropdown-menu"><a href="${escapeHtml(item.href)}"><strong>All ${escapeHtml(item.label)}</strong></a>${subItems}</div></details>`;
+        return `<details class="cms-dropdown"><summary>${escapeHtml(item.label)}</summary><div><a href="${escapeHtml(item.href)}"><strong>All ${escapeHtml(item.label)}</strong></a>${subItems}</div></details>`;
       }
       const current = ctx.pathname === item.href ? ' aria-current="page"' : "";
       return `<a href="${escapeHtml(item.href)}"${current}>${escapeHtml(item.label)}</a>`;
@@ -238,22 +269,17 @@ export function renderHeader(ctx: RenderContext): string {
           style: "phone" as const,
         });
 
-  const ctaClass =
-    cta?.style === "outline"
-      ? "cms-btn"
-      : cta?.style === "phone"
-        ? "cms-btn cms-btn--phone"
-        : "cms-btn cms-btn--primary";
+  const ctaClass = cta?.style === "outline" ? "bt" : cta?.style === "phone" ? "bt bp" : "bt b1";
   const ctaHtml =
     cta === undefined
       ? ""
-      : `<div class="cms-header-cta"><a class="${ctaClass}" href="${escapeHtml(cta.href)}">${escapeHtml(cta.label)}</a></div>`;
+      : `<div class="chc"><a class="${ctaClass}" href="${escapeHtml(cta.href)}">${escapeHtml(cta.label)}</a></div>`;
   const mobileCtaHtml =
     cta === undefined
       ? ""
       : `<div style="margin-top:1rem"><a class="${ctaClass}" style="width:100%" href="${escapeHtml(cta.href)}">${escapeHtml(cta.label)}</a></div>`;
 
-  return `<header class="cms-header"><div class="cms-wrap cms-between cms-header-in"><a class="cms-brand" href="/">${logoHtml}<span>${escapeHtml(brandMark)}</span>${badgeHtml}</a><nav class="cms-nav" aria-label="Primary">${desktopNavItems}</nav>${ctaHtml}<details class="cms-drawer"><summary aria-label="Open menu">Menu</summary><nav class="cms-drawer-panel" aria-label="Mobile">${mobileNavItems}${mobileCtaHtml}</nav></details></div></header>`;
+  return `<header><div class="cw cb"><a class="cbr" href="/">${logoHtml}<span>${escapeHtml(brandMark)}</span>${badgeHtml}</a><nav class="cn" aria-label="Primary">${desktopNavItems}</nav>${ctaHtml}<details class="cms-drawer"><summary aria-label="Open menu">Menu</summary><nav aria-label="Mobile">${mobileNavItems}${mobileCtaHtml}</nav></details></div></header>`;
 }
 
 export function renderFooter(ctx: RenderContext): string {
@@ -270,25 +296,25 @@ export function renderFooter(ctx: RenderContext): string {
       `<a href="mailto:${escapeHtml(business.email)}">${escapeHtml(business.email)}</a>`,
     );
     businessLines.push(
-      `<p class="cms-sm" style="color:var(--dark-muted)">${escapeHtml(business.address.street)}, ${escapeHtml(business.address.city)}, ${escapeHtml(business.address.region)} ${escapeHtml(business.address.postalCode)}</p>`,
+      `<p class="csm" style="color:var(--dark-muted)">${escapeHtml(business.address.street)}, ${escapeHtml(business.address.city)}, ${escapeHtml(business.address.region)} ${escapeHtml(business.address.postalCode)}</p>`,
     );
     if (business.licenseNumber !== undefined) {
       businessLines.push(
-        `<p class="cms-sm" style="color:var(--dark-muted)">License ${escapeHtml(business.licenseNumber)}</p>`,
+        `<p class="csm" style="color:var(--dark-muted)">License ${escapeHtml(business.licenseNumber)}</p>`,
       );
     }
   }
 
   const brandBlock = isEditorial
-    ? `<div class="cms-col"><p class="cms-footer-statement">${escapeHtml(ctx.tagline)}</p><p class="cms-sm" style="color:var(--dark-muted)">${escapeHtml(ctx.siteName)}</p>${businessLines.join("")}</div>`
-    : `<div class="cms-col"><p class="cms-brand">${escapeHtml(ctx.siteName)}</p><p class="cms-sm" style="color:var(--dark-muted)">${escapeHtml(ctx.tagline)}</p>${businessLines.join("")}</div>`;
+    ? `<div class="cc"><p class="cfs">${escapeHtml(ctx.tagline)}</p><p class="csm" style="color:var(--dark-muted)">${escapeHtml(ctx.siteName)}</p>${businessLines.join("")}</div>`
+    : `<div class="cc"><p class="cbr">${escapeHtml(ctx.siteName)}</p><p class="csm" style="color:var(--dark-muted)">${escapeHtml(ctx.tagline)}</p>${businessLines.join("")}</div>`;
 
   const columnsHtml = (nav?.footerColumns ?? [])
     .map((col) => {
       const links = col.links
         .map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`)
         .join("");
-      return `<div class="cms-col"><h2 class="cms-footer-h">${escapeHtml(col.heading)}</h2><ul class="cms-list">${links}</ul></div>`;
+      return `<div class="cc"><h2 class="cfh">${escapeHtml(col.heading)}</h2><ul class="cli">${links}</ul></div>`;
     })
     .join("");
 
@@ -296,7 +322,7 @@ export function renderFooter(ctx: RenderContext): string {
     .map((link) => `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`)
     .join("");
 
-  return `<footer class="cms-footer"><div class="cms-wrap"><div class="cms-footer-grid">${brandBlock}${columnsHtml}</div><div class="cms-footer-bottom cms-between"><p>© ${year} ${escapeHtml(business?.legalName ?? ctx.siteName)}. All rights reserved.</p><div class="cms-row">${legalLinks}</div></div></div></footer>`;
+  return `<footer><div class="cw"><div class="cfg">${brandBlock}${columnsHtml}</div><div class="cfbt cb"><p>© ${year} ${escapeHtml(business?.legalName ?? ctx.siteName)}. All rights reserved.</p><div class="cr">${legalLinks}</div></div></div></footer>`;
 }
 
 // --- 11 Section Renderers ---
@@ -313,22 +339,25 @@ function renderHero(
   const announcementHtml =
     section.announcement === undefined
       ? ""
-      : `<p class="cms-badge cms-pill" data-cms-field="announcement">${escapeHtml(section.announcement)}</p>`;
+      : `<p class="cbg cp" data-cms-field="announcement">${escapeHtml(section.announcement)}</p>`;
   const eyebrowHtml =
     section.eyebrow === undefined
       ? ""
-      : `<p class="cms-eyebrow" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
+      : `<p class="ce" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
   const badgesHtml =
     section.badges === undefined || section.badges.length === 0
       ? ""
-      : `<div class="cms-row">${section.badges.map((b) => `<span class="cms-badge">${escapeHtml(b)}</span>`).join("")}</div>`;
-  const ctasHtml = `<div class="cms-row" style="margin-top:.5rem">${renderCta(section.primaryCta, "primary", "primaryCta")}${section.secondaryCta === undefined ? "" : renderCta(section.secondaryCta, "outline", "secondaryCta")}</div>`;
+      : `<div class="chb">${section.badges.map((b) => `<span>${escapeHtml(b)}</span>`).join("")}</div>`;
+  const ctasHtml = `<div class="cr" style="margin-top:.35rem">${renderCta(section.primaryCta, "primary", "primaryCta")}${section.secondaryCta === undefined ? "" : renderCta(section.secondaryCta, "outline", "secondaryCta")}</div>`;
   const statsHtml =
     section.stats === undefined || section.stats.length === 0
       ? ""
-      : `<div class="cms-stats" style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--_bd)">${section.stats.map((s) => `<div class="cms-col" style="gap:.2rem"><span class="cms-stat-val">${escapeHtml(s.value)}</span><span class="cms-muted cms-sm">${escapeHtml(s.label)}</span></div>`).join("")}</div>`;
+      : `<div class="cst" style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--_bd)">${section.stats.map((s) => `<div class="cc" style="gap:.2rem"><span class="csv">${escapeHtml(s.value)}</span><span class="cm csm">${escapeHtml(s.label)}</span></div>`).join("")}</div>`;
 
-  const copyCol = `<div class="cms-col">${announcementHtml}${eyebrowHtml}<${tag} data-cms-field="headline">${escapeHtml(section.headline)}</${tag}><p class="cms-lead" data-cms-field="subheadline">${escapeHtml(section.subheadline)}</p>${badgesHtml}${ctasHtml}${statsHtml}</div>`;
+  const copyCol =
+    variant === "editorial"
+      ? `<div class="cc">${announcementHtml}${eyebrowHtml}<${tag} data-cms-field="headline">${escapeHtml(section.headline)}</${tag}><div class="cdk"><p class="cl" data-cms-field="subheadline">${escapeHtml(section.subheadline)}</p>${ctasHtml}</div>${badgesHtml}${statsHtml}</div>`
+      : `<div class="cc">${announcementHtml}${eyebrowHtml}<${tag} data-cms-field="headline">${escapeHtml(section.headline)}</${tag}><p class="cl" data-cms-field="subheadline">${escapeHtml(section.subheadline)}</p>${badgesHtml}${ctasHtml}${statsHtml}</div>`;
 
   if (variant === "full-bleed") {
     const bgHtml =
@@ -337,9 +366,9 @@ function renderHero(
         : renderPicture(section.media, ctx, {
             sizes: "100vw",
             priority,
-            className: "cms-hero-bg",
+            className: "chbg",
           });
-    return `<section${sectionAttrs(section, index, "cms-hero", variant)}>${bgHtml}<div class="cms-wrap">${copyCol}</div></section>`;
+    return `<section${sectionAttrs(section, index, "ch0", variant)}>${bgHtml}<div class="cw">${copyCol}</div></section>`;
   }
 
   if (variant === "centered" || variant === "editorial") {
@@ -348,8 +377,8 @@ function renderHero(
     const mediaHtml =
       section.media === undefined
         ? ""
-        : `<div style="margin-top:2rem;width:100%">${renderMediaFigure(section.media, ctx, { sizes: mediaSizes, priority, fieldPrefix: "media.alt" })}</div>`;
-    return `<section${sectionAttrs(section, index, "cms-hero", variant)}><div class="cms-wrap">${copyCol}${mediaHtml}</div></section>`;
+        : `<div style="margin-top:1.5rem;width:100%">${renderMediaFigure(section.media, ctx, { sizes: mediaSizes, priority, fieldPrefix: "media.alt" })}</div>`;
+    return `<section${sectionAttrs(section, index, "ch0", variant)}><div class="cw">${copyCol}${mediaHtml}</div></section>`;
   }
 
   const mediaSizes =
@@ -362,8 +391,8 @@ function renderHero(
           priority,
           fieldPrefix: "media.alt",
         });
-  const inner = mediaHtml === "" ? copyCol : `<div class="cms-split">${copyCol}${mediaHtml}</div>`;
-  return `<section${sectionAttrs(section, index, "cms-hero", variant)}><div class="cms-wrap">${inner}</div></section>`;
+  const inner = mediaHtml === "" ? copyCol : `<div class="cs">${copyCol}${mediaHtml}</div>`;
+  return `<section${sectionAttrs(section, index, "ch0", variant)}><div class="cw">${inner}</div></section>`;
 }
 
 function renderIntro(
@@ -376,21 +405,21 @@ function renderIntro(
   const eyebrowHtml =
     section.eyebrow === undefined
       ? ""
-      : `<p class="cms-eyebrow" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
+      : `<p class="ce" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
   const highlightsHtml =
     section.highlights === undefined || section.highlights.length === 0
       ? ""
-      : `<ul class="cms-list cms-highlights">${section.highlights.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+      : `<ul class="cli chl">${section.highlights.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
   const statHtml =
     section.statCallout === undefined
       ? ""
-      : `<div class="cms-card" style="width:fit-content;margin-top:.5rem"><span class="cms-stat-val">${escapeHtml(section.statCallout.value)}</span><span class="cms-muted cms-sm">${escapeHtml(section.statCallout.label)}</span></div>`;
+      : `<div class="cd" style="width:fit-content;margin-top:.5rem"><span class="csv">${escapeHtml(section.statCallout.value)}</span><span class="cm csm">${escapeHtml(section.statCallout.label)}</span></div>`;
   const ctaHtml =
     section.cta === undefined
       ? ""
-      : `<div class="cms-row" style="margin-top:.5rem">${renderCta(section.cta, "outline", "cta")}</div>`;
+      : `<div class="cr" style="margin-top:.5rem">${renderCta(section.cta, "outline", "cta")}</div>`;
 
-  const copyCol = `<div class="cms-col">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(section.heading)}</${tag}><p class="cms-lead" data-cms-field="body">${escapeHtml(section.body)}</p>${highlightsHtml}${statHtml}${ctaHtml}</div>`;
+  const copyCol = `<div class="cc">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(section.heading)}</${tag}><p class="cl" data-cms-field="body">${escapeHtml(section.body)}</p>${highlightsHtml}${statHtml}${ctaHtml}</div>`;
   const mediaHtml =
     section.media === undefined
       ? ""
@@ -402,9 +431,9 @@ function renderIntro(
   const inner =
     mediaHtml === "" || variant === "centered" || variant === "editorial-pull"
       ? `${copyCol}${mediaHtml === "" ? "" : `<div style="margin-top:1.75rem">${mediaHtml}</div>`}`
-      : `<div class="cms-split">${variant === "offset-grid" ? `${mediaHtml}${copyCol}` : `${copyCol}${mediaHtml}`}</div>`;
+      : `<div class="cs">${variant === "offset-grid" ? `${mediaHtml}${copyCol}` : `${copyCol}${mediaHtml}`}</div>`;
 
-  return `<section${sectionAttrs(section, index, "cms-intro", variant)}><div class="cms-wrap">${inner}</div></section>`;
+  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw">${inner}</div></section>`;
 }
 
 function renderServices(
@@ -415,10 +444,10 @@ function renderServices(
   const variant = section.variant ?? "grid-3";
   const gridClass =
     variant === "grid-2" || variant === "bento"
-      ? "cms-grid cms-g2"
+      ? "cg cg2"
       : variant === "editorial-list"
-        ? "cms-grid"
-        : "cms-grid cms-g3";
+        ? "cg"
+        : "cg cg3";
   const mediaSizes =
     variant === "grid-3"
       ? "(min-width:900px) 31vw, (min-width:640px) 47vw, 100vw"
@@ -426,7 +455,7 @@ function renderServices(
 
   const sectionUsesH1 = index === 0 && !ctx.h1Emitted;
   const cardTag = sectionUsesH1 ? "h2" : "h3";
-  const cardHeadingCls = sectionUsesH1 ? ' class="cms-card-h"' : "";
+  const cardHeadingCls = sectionUsesH1 ? ' class="cch"' : "";
   const cards = section.items
     .map((item, i) => {
       const mediaHtml =
@@ -434,27 +463,27 @@ function renderServices(
           ? ""
           : renderMediaFigure(item.media, ctx, { sizes: mediaSizes, priority: false });
       const badgeHtml =
-        item.badge === undefined ? "" : `<span class="cms-badge">${escapeHtml(item.badge)}</span>`;
+        item.badge === undefined ? "" : `<span class="cbg">${escapeHtml(item.badge)}</span>`;
       const priceHtml =
-        item.price === undefined ? "" : `<span class="cms-accent">${escapeHtml(item.price)}</span>`;
+        item.price === undefined ? "" : `<span class="ca">${escapeHtml(item.price)}</span>`;
       const topMeta =
         badgeHtml !== "" || priceHtml !== ""
-          ? `<div class="cms-between">${badgeHtml}${priceHtml}</div>`
+          ? `<div class="cb">${badgeHtml}${priceHtml}</div>`
           : "";
       const featuresHtml =
         item.features === undefined || item.features.length === 0
           ? ""
-          : `<ul class="cms-list cms-highlights cms-sm">${item.features.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`;
+          : `<ul class="cli chl csm">${item.features.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`;
       const linkHtml =
         item.href === undefined
           ? ""
-          : `<div style="margin-top:auto;padding-top:.5rem"><a class="cms-btn cms-btn--ghost" href="${escapeHtml(item.href)}">Explore ${escapeHtml(item.title)} →</a></div>`;
+          : `<div style="margin-top:auto;padding-top:.5rem"><a class="bt bg" href="${escapeHtml(item.href)}">Explore ${escapeHtml(item.title)} →</a></div>`;
 
-      return `<article class="cms-card">${mediaHtml}${topMeta}<${cardTag}${cardHeadingCls} data-cms-field="items[${i}].title">${escapeHtml(item.title)}</${cardTag}><p class="cms-muted" data-cms-field="items[${i}].summary">${escapeHtml(item.summary)}</p>${featuresHtml}${linkHtml}</article>`;
+      return `<article class="cd">${mediaHtml}${topMeta}<${cardTag}${cardHeadingCls} data-cms-field="items[${i}].title">${escapeHtml(item.title)}</${cardTag}><p class="cm" data-cms-field="items[${i}].summary">${escapeHtml(item.summary)}</p>${featuresHtml}${linkHtml}</article>`;
     })
     .join("");
 
-  return `<section${sectionAttrs(section, index, "cms-services", variant)}><div class="cms-wrap">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="${gridClass}">${cards}</div></div></section>`;
+  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="${gridClass}">${cards}</div></div></section>`;
 }
 
 function renderProofBand(
@@ -466,24 +495,24 @@ function renderProofBand(
   const eyebrowHtml =
     section.eyebrow === undefined
       ? ""
-      : `<p class="cms-eyebrow" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
+      : `<p class="ce" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
   const subtextHtml =
     section.subtext === undefined
       ? ""
-      : `<p class="cms-lead" data-cms-field="subtext">${escapeHtml(section.subtext)}</p>`;
-  const statsHtml = `<div class="cms-stats">${section.stats.map((s) => `<div class="cms-col" style="gap:.2rem"><span class="cms-stat-val">${escapeHtml(s.value)}</span><span class="cms-muted cms-sm">${escapeHtml(s.label)}</span></div>`).join("")}</div>`;
+      : `<p class="cl" data-cms-field="subtext">${escapeHtml(section.subtext)}</p>`;
+  const statsHtml = `<div class="cst">${section.stats.map((s) => `<div class="cc" style="gap:.2rem"><span class="csv">${escapeHtml(s.value)}</span><span class="cm csm">${escapeHtml(s.label)}</span></div>`).join("")}</div>`;
   const ctasHtml =
     section.cta === undefined && section.secondaryCta === undefined
       ? ""
-      : `<div class="cms-row">${section.cta === undefined ? "" : renderCta(section.cta, "primary", "cta")}${section.secondaryCta === undefined ? "" : renderCta(section.secondaryCta, "outline", "secondaryCta")}</div>`;
+      : `<div class="cr">${section.cta === undefined ? "" : renderCta(section.cta, "primary", "cta")}${section.secondaryCta === undefined ? "" : renderCta(section.secondaryCta, "outline", "secondaryCta")}</div>`;
 
   const headTag = index === 0 ? takeHeadingTag(ctx) : "h2";
   const inner =
     variant === "split-cta"
-      ? `<div class="cms-split"><div class="cms-col">${eyebrowHtml}<${headTag} data-cms-field="heading">${escapeHtml(section.heading)}</${headTag}>${subtextHtml}</div>${ctasHtml}</div><div style="margin-top:2rem;padding-top:1.75rem;border-top:1px solid var(--_bd)">${statsHtml}</div>`
-      : `<div class="cms-col" style="gap:1.5rem"><div class="cms-head" style="margin-bottom:0">${eyebrowHtml}<${headTag} data-cms-field="heading">${escapeHtml(section.heading)}</${headTag}>${subtextHtml}</div>${statsHtml}${ctasHtml}</div>`;
+      ? `<div class="cs"><div class="cc">${eyebrowHtml}<${headTag} data-cms-field="heading">${escapeHtml(section.heading)}</${headTag}>${subtextHtml}</div>${ctasHtml}</div><div style="margin-top:2rem;padding-top:1.75rem;border-top:1px solid var(--_bd)">${statsHtml}</div>`
+      : `<div class="cc" style="gap:1.5rem"><div class="ch" style="margin-bottom:0">${eyebrowHtml}<${headTag} data-cms-field="heading">${escapeHtml(section.heading)}</${headTag}>${subtextHtml}</div>${statsHtml}${ctasHtml}</div>`;
 
-  return `<section${sectionAttrs(section, index, "cms-proof-band", variant)}><div class="cms-wrap">${inner}</div></section>`;
+  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw">${inner}</div></section>`;
 }
 
 function renderReviews(
@@ -492,24 +521,28 @@ function renderReviews(
   ctx: RenderContext,
 ): string {
   const variant = section.variant ?? "cards";
-  const gridClass = variant === "editorial-quote" ? "cms-grid cms-g2" : "cms-grid cms-g3";
+  const gridClass = variant === "editorial-quote" ? "cg cg2" : "cg cg3";
 
   const cards = section.items
     .map((item, i) => {
       const rating = item.rating ?? 5;
       const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+      const topMark =
+        variant === "editorial-quote"
+          ? `<div class="cqm" aria-hidden="true"></div>`
+          : `<p class="cstr" aria-label="${rating} out of 5 stars">${stars}</p>`;
       const metaParts = [item.role, item.location, item.service].filter(
         (v): v is string => v !== undefined,
       );
       const metaHtml =
         metaParts.length === 0
           ? ""
-          : `<span class="cms-muted">${escapeHtml(metaParts.join(" · "))}</span>`;
-      return `<article class="cms-card"><p class="cms-stars" aria-label="${rating} out of 5 stars">${stars}</p><blockquote class="cms-quote" data-cms-field="items[${i}].quote">“${escapeHtml(item.quote)}”</blockquote><footer class="cms-reviewer cms-col" style="gap:.15rem"><strong data-cms-field="items[${i}].author">${escapeHtml(item.author)}</strong>${metaHtml}</footer></article>`;
+          : `<span class="cm">${escapeHtml(metaParts.join(" · "))}</span>`;
+      return `<article class="cd">${topMark}<blockquote class="cq" data-cms-field="items[${i}].quote">“${escapeHtml(item.quote)}”</blockquote><footer class="crv cc" style="gap:.15rem"><strong data-cms-field="items[${i}].author">${escapeHtml(item.author)}</strong>${metaHtml}</footer></article>`;
     })
     .join("");
 
-  return `<section${sectionAttrs(section, index, "cms-reviews", variant)}><div class="cms-wrap">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.ratingSummary, index === 0)}<div class="${gridClass}">${cards}</div></div></section>`;
+  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.ratingSummary, index === 0)}<div class="${gridClass}">${cards}</div></div></section>`;
 }
 
 function renderValues(
@@ -520,15 +553,15 @@ function renderValues(
   const variant = section.variant ?? "numbered";
   const sectionUsesH1 = index === 0 && !ctx.h1Emitted;
   const cardTag = sectionUsesH1 ? "h2" : "h3";
-  const cardHeadingCls = sectionUsesH1 ? ' class="cms-card-h"' : "";
+  const cardHeadingCls = sectionUsesH1 ? ' class="cch"' : "";
   const itemsHtml = section.items
     .map((item, i) => {
       const num = item.number ?? String(i + 1).padStart(2, "0");
       const numHtml =
         variant === "numbered" || item.number !== undefined
-          ? `<span class="cms-accent">${escapeHtml(num)}</span>`
+          ? `<span class="ca">${escapeHtml(num)}</span>`
           : "";
-      return `<article class="cms-card">${numHtml}<${cardTag}${cardHeadingCls} data-cms-field="items[${i}].title">${escapeHtml(item.title)}</${cardTag}><p class="cms-muted" data-cms-field="items[${i}].description">${escapeHtml(item.description)}</p></article>`;
+      return `<article class="cd">${numHtml}<${cardTag}${cardHeadingCls} data-cms-field="items[${i}].title">${escapeHtml(item.title)}</${cardTag}><p class="cm" data-cms-field="items[${i}].description">${escapeHtml(item.description)}</p></article>`;
     })
     .join("");
 
@@ -537,10 +570,10 @@ function renderValues(
       sizes: "(min-width:900px) 44vw, 100vw",
       priority: false,
     });
-    return `<section${sectionAttrs(section, index, "cms-values", variant)}><div class="cms-wrap">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="cms-split">${mediaHtml}<div class="cms-grid">${itemsHtml}</div></div></div></section>`;
+    return `<section${sectionAttrs(section, index, "cva", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="cs">${mediaHtml}<div class="cg">${itemsHtml}</div></div></div></section>`;
   }
 
-  return `<section${sectionAttrs(section, index, "cms-values", variant)}><div class="cms-wrap">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="cms-grid cms-g3">${itemsHtml}</div></div></section>`;
+  return `<section${sectionAttrs(section, index, "cva", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="cg cg3">${itemsHtml}</div></div></section>`;
 }
 
 function renderLogos(
@@ -557,15 +590,13 @@ function renderLogos(
           : renderPicture(item.media, ctx, { sizes: "160px", priority: false });
       const label = mediaHtml === "" ? `<strong>${escapeHtml(item.name)}</strong>` : mediaHtml;
       const caption =
-        item.caption === undefined
-          ? ""
-          : `<span class="cms-muted cms-sm">${escapeHtml(item.caption)}</span>`;
-      return `<div class="cms-card" style="align-items:center;justify-content:center;text-align:center;min-height:4.5rem">${label}${caption}</div>`;
+        item.caption === undefined ? "" : `<span class="cm csm">${escapeHtml(item.caption)}</span>`;
+      return `<div class="cd" style="align-items:center;justify-content:center;text-align:center;min-height:4.5rem">${label}${caption}</div>`;
     })
     .join("");
 
-  const containerCls = variant === "grid" ? "cms-row" : "cms-stats";
-  return `<section${sectionAttrs(section, index, "cms-logos", variant)}><div class="cms-wrap">${renderSectionHeader(ctx, section.eyebrow, section.heading, undefined, index === 0)}<div class="${containerCls}">${itemsHtml}</div></div></section>`;
+  const containerCls = variant === "grid" ? "cr" : "cst";
+  return `<section${sectionAttrs(section, index, "clo", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, undefined, index === 0)}<div class="${containerCls}">${itemsHtml}</div></div></section>`;
 }
 
 function renderFaq(
@@ -577,11 +608,11 @@ function renderFaq(
   const itemsHtml = section.items
     .map(
       (item, i) =>
-        `<details class="cms-faq-item"${i === 0 ? " open" : ""}><summary data-cms-field="items[${i}].question">${escapeHtml(item.question)}</summary><div class="cms-faq-body"><p data-cms-field="items[${i}].answer">${escapeHtml(item.answer)}</p></div></details>`,
+        `<details class="cms-faq-item"${i === 0 ? " open" : ""}><summary data-cms-field="items[${i}].question">${escapeHtml(item.question)}</summary><div class="cfb"><p data-cms-field="items[${i}].answer">${escapeHtml(item.answer)}</p></div></details>`,
     )
     .join("");
 
-  return `<section${sectionAttrs(section, index, "cms-faq", variant)}><div class="cms-wrap">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="cms-grid">${itemsHtml}</div></div></section>`;
+  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}<div class="cg">${itemsHtml}</div></div></section>`;
 }
 
 function renderCtaBand(
@@ -594,19 +625,19 @@ function renderCtaBand(
   const eyebrowHtml =
     section.eyebrow === undefined
       ? ""
-      : `<p class="cms-eyebrow" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
+      : `<p class="ce" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
   const bodyHtml =
     section.body === undefined
       ? ""
-      : `<p class="cms-lead" data-cms-field="body">${escapeHtml(section.body)}</p>`;
-  const actionsHtml = `<div class="cms-row">${renderCta(section.primaryCta, "primary", "primaryCta")}${section.secondaryCta === undefined ? "" : renderCta(section.secondaryCta, "outline", "secondaryCta")}</div>`;
+      : `<p class="cl" data-cms-field="body">${escapeHtml(section.body)}</p>`;
+  const actionsHtml = `<div class="cr">${renderCta(section.primaryCta, "primary", "primaryCta")}${section.secondaryCta === undefined ? "" : renderCta(section.secondaryCta, "outline", "secondaryCta")}</div>`;
 
   const inner =
     variant === "split"
-      ? `<div class="cms-split"><div class="cms-col">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(section.heading)}</${tag}>${bodyHtml}</div>${actionsHtml}</div>`
-      : `<div class="cms-col">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(section.heading)}</${tag}>${bodyHtml}${actionsHtml}</div>`;
+      ? `<div class="cs"><div class="cc">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(section.heading)}</${tag}>${bodyHtml}</div>${actionsHtml}</div>`
+      : `<div class="cc">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(section.heading)}</${tag}>${bodyHtml}${actionsHtml}</div>`;
 
-  return `<section${sectionAttrs(section, index, "cms-cta-band", variant)}><div class="cms-wrap">${inner}</div></section>`;
+  return `<section${sectionAttrs(section, index, "cct", variant)}><div class="cw">${inner}</div></section>`;
 }
 
 function renderContact(
@@ -619,13 +650,13 @@ function renderContact(
 
   let statusBanner = "";
   if (ctx.leadStatus === "submitted") {
-    statusBanner = `<div id="contact-status" role="status" class="cms-alert cms-alert--ok">Thank you — your message has been received. We will follow up shortly.</div>`;
+    statusBanner = `<div id="contact-status" role="status" class="cal ok">Thank you — your message has been received. We will follow up shortly.</div>`;
   } else if (ctx.leadStatus === "missing") {
-    statusBanner = `<div id="contact-status" role="alert" class="cms-alert cms-alert--err">Please fill in your name, email address, and project details before submitting.</div>`;
+    statusBanner = `<div id="contact-status" role="alert" class="cal er">Please fill in your name, email address, and project details before submitting.</div>`;
   } else if (ctx.leadStatus === "rate_limit") {
-    statusBanner = `<div id="contact-status" role="alert" class="cms-alert cms-alert--err">Too many requests from this network. Please call us directly or try again in an hour.</div>`;
+    statusBanner = `<div id="contact-status" role="alert" class="cal er">Too many requests from this network. Please call us directly or try again in an hour.</div>`;
   } else if (ctx.leadStatus === "timing") {
-    statusBanner = `<div id="contact-status" role="alert" class="cms-alert cms-alert--err">Please wait a moment and submit the form again.</div>`;
+    statusBanner = `<div id="contact-status" role="alert" class="cal er">Please wait a moment and submit the form again.</div>`;
   }
 
   const serviceOptions = section.serviceOptions ??
@@ -643,8 +674,13 @@ function renderContact(
     section.privacyNote ??
     "We only use your contact details to respond to your request — never sold or shared.";
 
+  const phonePlaceholder = business?.phone ?? "(555) 012-3456";
+  const cityPlaceholder = business?.address.city
+    ? `e.g. ${business.address.city} — target timeline`
+    : "City or neighborhood — target timeline";
+
   const formHtml = `
-<form class="cms-card" method="post" action="/leads">
+<form class="cd" method="post" action="/leads">
   ${statusBanner}
   <input type="hidden" name="returnTo" value="${escapeHtml(ctx.pathname)}">
   ${tokenField}
@@ -652,63 +688,63 @@ function renderContact(
     <label for="cms-company-website">Website</label>
     <input id="cms-company-website" name="company_website" type="text" tabindex="-1" autocomplete="off">
   </div>
-  <div class="cms-grid cms-g2">
-    <div class="cms-col" style="gap:.3rem">
+  <div class="cg cg2">
+    <div class="cc" style="gap:.3rem">
       <label for="lead-name">Full name</label>
-      <input class="cms-input" id="lead-name" name="name" type="text" required autocomplete="name" placeholder="Jordan Avery">
+      <input class="ci" id="lead-name" name="name" type="text" required autocomplete="name" placeholder="Jordan Avery">
     </div>
-    <div class="cms-col" style="gap:.3rem">
+    <div class="cc" style="gap:.3rem">
       <label for="lead-phone">Phone number</label>
-      <input class="cms-input" id="lead-phone" name="phone" type="tel" autocomplete="tel" placeholder="(360) 555-0148">
+      <input class="ci" id="lead-phone" name="phone" type="tel" autocomplete="tel" placeholder="${escapeHtml(phonePlaceholder)}">
     </div>
   </div>
-  <div class="cms-grid cms-g2">
-    <div class="cms-col" style="gap:.3rem">
+  <div class="cg cg2">
+    <div class="cc" style="gap:.3rem">
       <label for="lead-email">Email address</label>
-      <input class="cms-input" id="lead-email" name="email" type="email" required autocomplete="email" placeholder="jordan@example.com">
+      <input class="ci" id="lead-email" name="email" type="email" required autocomplete="email" placeholder="jordan@example.com">
     </div>
-    <div class="cms-col" style="gap:.3rem">
+    <div class="cc" style="gap:.3rem">
       <label for="lead-service">Service needed</label>
-      <select class="cms-input" id="lead-service" name="service">${optionsHtml}</select>
+      <select class="ci" id="lead-service" name="service">${optionsHtml}</select>
     </div>
   </div>
-  <div class="cms-col" style="gap:.3rem">
+  <div class="cc" style="gap:.3rem">
     <label for="lead-timeline">Project location &amp; timeline</label>
-    <input class="cms-input" id="lead-timeline" name="timeline" type="text" placeholder="e.g. Marysville — next 2 weeks">
+    <input class="ci" id="lead-timeline" name="timeline" type="text" placeholder="${escapeHtml(cityPlaceholder)}">
   </div>
-  <div class="cms-col" style="gap:.3rem">
+  <div class="cc" style="gap:.3rem">
     <label for="lead-message">Project details</label>
-    <textarea class="cms-input" id="lead-message" name="message" required aria-describedby="lead-privacy" placeholder="Tell us about your project, scope, or questions."></textarea>
+    <textarea class="ci" id="lead-message" name="message" required aria-describedby="lead-privacy" placeholder="Tell us about your project, scope, or questions."></textarea>
   </div>
-  <p id="lead-privacy" class="cms-muted cms-sm">${escapeHtml(privacyNote)}</p>
-  <div><button class="cms-btn cms-btn--primary" type="submit">${escapeHtml(section.submitLabel ?? "Send message")}</button></div>
+  <p id="lead-privacy" class="cm csm">${escapeHtml(privacyNote)}</p>
+  <div><button class="bt b1" type="submit">${escapeHtml(section.submitLabel ?? "Send message")}</button></div>
 </form>`;
 
   const contactUsesH1 = index === 0 && !ctx.h1Emitted;
   const infoTag = contactUsesH1 ? "h2" : "h3";
-  const infoHeadingCls = contactUsesH1 ? ' class="cms-card-h"' : "";
+  const infoHeadingCls = contactUsesH1 ? ' class="cch"' : "";
   const infoCards: string[] = [];
   if (business !== undefined) {
     const telHref = `tel:${business.phone.replace(/[^\d+]/g, "")}`;
     infoCards.push(
-      `<div class="cms-card"><${infoTag}${infoHeadingCls}>Direct contact</${infoTag}><p><a class="cms-accent" href="${escapeHtml(telHref)}">${escapeHtml(business.phone)}</a></p><p><a href="mailto:${escapeHtml(business.email)}">${escapeHtml(business.email)}</a></p><p class="cms-muted">${escapeHtml(business.address.street)}, ${escapeHtml(business.address.city)}, ${escapeHtml(business.address.region)} ${escapeHtml(business.address.postalCode)}</p></div>`,
+      `<div class="cd"><${infoTag}${infoHeadingCls}>Direct contact</${infoTag}><div class="cc" style="gap:.1rem"><a class="cph" href="${escapeHtml(telHref)}">${escapeHtml(business.phone)}</a><a href="mailto:${escapeHtml(business.email)}">${escapeHtml(business.email)}</a></div><p class="cm">${escapeHtml(business.address.street)}, ${escapeHtml(business.address.city)}, ${escapeHtml(business.address.region)} ${escapeHtml(business.address.postalCode)}</p></div>`,
     );
 
     if (section.showHours !== false && business.hours.length > 0) {
       const hoursList = business.hours
         .map(
           (h) =>
-            `<li class="cms-between"><span>${escapeHtml(h.label ?? formatDays(h.days))}</span><span class="cms-muted">${escapeHtml(h.opens)} – ${escapeHtml(h.closes)}</span></li>`,
+            `<li class="cb"><span>${escapeHtml(h.label ?? formatDays(h.days))}</span><span class="cm">${escapeHtml(h.opens)} – ${escapeHtml(h.closes)}</span></li>`,
         )
         .join("");
       infoCards.push(
-        `<div class="cms-card"><${infoTag}${infoHeadingCls}>Hours</${infoTag}><ul class="cms-list">${hoursList}</ul></div>`,
+        `<div class="cd"><${infoTag}${infoHeadingCls}>Hours</${infoTag}><ul class="cli">${hoursList}</ul></div>`,
       );
     }
 
     if (section.showServiceAreas !== false && business.serviceAreas.length > 0) {
       infoCards.push(
-        `<div class="cms-card"><${infoTag}${infoHeadingCls}>Service areas</${infoTag}><div class="cms-row">${business.serviceAreas.map((area) => `<span class="cms-badge">${escapeHtml(area)}</span>`).join("")}</div></div>`,
+        `<div class="cd"><${infoTag}${infoHeadingCls}>Service areas</${infoTag}><div class="cr">${business.serviceAreas.map((area) => `<span class="cbg">${escapeHtml(area)}</span>`).join("")}</div></div>`,
       );
     }
 
@@ -718,24 +754,25 @@ function renderContact(
         `${business.address.street}, ${business.address.city}, ${business.address.region} ${business.address.postalCode}`;
       if (ctx.showMapIframe === true) {
         ctx.needsMapFrame = true;
+        const mapsSearchHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressLabel)}`;
         infoCards.push(
-          `<div id="contact-map" class="cms-media"><iframe class="cms-map-frame" title="Map showing ${escapeHtml(addressLabel)}" src="${escapeHtml(business.mapEmbedUrl)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>`,
+          `<figure id="contact-map" class="cm2"><iframe class="cmf" title="Map showing ${escapeHtml(addressLabel)}" src="${escapeHtml(business.mapEmbedUrl)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><figcaption class="cb csm"><span class="cm">${escapeHtml(addressLabel)}</span><a class="ca" href="${escapeHtml(mapsSearchHref)}" target="_blank" rel="noopener">Open in Google Maps ↗</a></figcaption></figure>`,
         );
       } else {
         infoCards.push(
-          `<div id="contact-map" class="cms-map-facade"><p class="cms-eyebrow">Location map</p><${infoTag}${infoHeadingCls}>${escapeHtml(addressLabel)}</${infoTag}><p class="cms-muted cms-sm">Map loads only when you ask — keeping this page fast and tracker-free.</p><a class="cms-btn cms-btn--primary" href="${escapeHtml(ctx.pathname)}?map=1#contact-map">Load interactive map</a></div>`,
+          `<div id="contact-map" class="cms-map-facade"><p class="ce">Location map</p><${infoTag}${infoHeadingCls}>${escapeHtml(addressLabel)}</${infoTag}><p class="cm csm">Map loads only when you ask — keeping this page fast and tracker-free.</p><a class="bt b1" href="${escapeHtml(ctx.pathname)}?map=1#contact-map">Load interactive map</a></div>`,
         );
       }
     }
   }
 
-  const infoCol = infoCards.length === 0 ? "" : `<div class="cms-col">${infoCards.join("")}</div>`;
+  const infoCol = infoCards.length === 0 ? "" : `<div class="cc">${infoCards.join("")}</div>`;
   const inner =
     infoCol === "" || variant === "stacked"
-      ? `<div class="cms-col" style="gap:1.5rem">${formHtml}${infoCol}</div>`
-      : `<div class="cms-split">${formHtml}${infoCol}</div>`;
+      ? `<div class="cc" style="gap:1.5rem">${formHtml}${infoCol}</div>`
+      : `<div class="cs">${formHtml}${infoCol}</div>`;
 
-  return `<section${sectionAttrs(section, index, "cms-contact", variant)}><div class="cms-wrap">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}${inner}</div></section>`;
+  return `<section${sectionAttrs(section, index, "cco", variant)}><div class="cw">${renderSectionHeader(ctx, section.eyebrow, section.heading, section.lead, index === 0)}${inner}</div></section>`;
 }
 
 function renderProse(
@@ -748,18 +785,18 @@ function renderProse(
   const eyebrowHtml =
     section.eyebrow === undefined
       ? ""
-      : `<p class="cms-eyebrow" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
+      : `<p class="ce" data-cms-field="eyebrow">${escapeHtml(section.eyebrow)}</p>`;
   const subtitleHtml =
     section.subtitle === undefined
       ? ""
-      : `<p class="cms-lead" data-cms-field="subtitle">${escapeHtml(section.subtitle)}</p>`;
+      : `<p class="cl" data-cms-field="subtitle">${escapeHtml(section.subtitle)}</p>`;
   const updatedHtml =
     section.updatedAt === undefined
       ? ""
-      : `<p class="cms-muted cms-sm">Updated ${escapeHtml(section.updatedAt)}</p>`;
+      : `<p class="cm csm">Updated ${escapeHtml(section.updatedAt)}</p>`;
   const bodyHtml = markdown.parse(section.markdown, { async: false });
 
-  return `<section${sectionAttrs(section, index, "cms-prose-sec", variant)}><div class="cms-wrap"><article class="cms-prose">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(section.heading)}</${tag}>${subtitleHtml}${updatedHtml}${bodyHtml}</article></div></section>`;
+  return `<section${sectionAttrs(section, index, "", variant)}><div class="cw"><article class="cpr">${eyebrowHtml}<${tag} data-cms-field="heading">${escapeHtml(section.heading)}</${tag}>${subtitleHtml}${updatedHtml}${bodyHtml}</article></div></section>`;
 }
 
 export function renderSection(section: Section, index: number, ctx: RenderContext): string {
