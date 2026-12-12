@@ -6,7 +6,7 @@
  *   export default createCmsWorker({ contentText, selfModulesText });
  */
 
-export { createCmsWorker } from "./worker";
+export { createCmsWorker, siteControl } from "./worker";
 export type { CmsBundle, CmsEnv } from "./worker";
 
 export { SiteControl } from "./core";

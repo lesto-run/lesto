@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+
+  "compilerOptions": {
+    "rootDir": ".",
+    // Runs inside the @lesto/cms site Worker; the tests run on Node (node:sqlite stands in for D1).
+    "types": ["node", "@cloudflare/workers-types"]
+  },
+
+  "include": ["src", "test"]
+}
