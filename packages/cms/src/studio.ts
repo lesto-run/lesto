@@ -503,6 +503,7 @@ function renderStudioAppStyles(): string {
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:12.5px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
+[hidden]{display:none!important}
 .app{display:grid;grid-template-rows:48px minmax(0,1fr);height:100dvh;width:100vw}
 
 /* Top Toolbar */
@@ -533,9 +534,16 @@ button{cursor:pointer}
 .cta-primary:disabled{opacity:.5;cursor:not-allowed}
 
 /* Workspace Shell */
-.workspace{display:grid;grid-template-columns:260px minmax(0,1fr) 310px;min-height:0;min-width:0;position:relative}
-.rail{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line);overflow:hidden}
+.workspace{display:grid;grid-template-columns:260px minmax(0,1fr) 310px;min-height:0;min-width:0;position:relative;transition:grid-template-columns .18s ease}
+.workspace[data-left-collapsed="true"]{grid-template-columns:0px minmax(0,1fr) 310px}
+.workspace[data-right-collapsed="true"]{grid-template-columns:260px minmax(0,1fr) 0px}
+.workspace[data-left-collapsed="true"][data-right-collapsed="true"]{grid-template-columns:0px minmax(0,1fr) 0px}
+.rail{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line);overflow:hidden;min-width:0;transition:opacity .15s ease}
 .rail.right{border-right:0;border-left:1px solid var(--line)}
+.workspace[data-left-collapsed="true"] .rail.left,.workspace[data-right-collapsed="true"] .rail.right{opacity:0;pointer-events:none;border-color:transparent}
+.icon-btn[aria-pressed="true"]{background:var(--accent-bg);color:#c7d2fe;border-color:rgba(99,102,241,.45)}
+.panel-toggle{padding:0 7px}
+@media (max-width: 1024px){.panel-toggle{display:none}}
 .rail-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);padding:6px;gap:4px;background:var(--panel)}
 .rail-tab{border:0;background:transparent;color:var(--muted);padding:6px 8px;border-radius:6px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:all .12s}
 .rail-tab:hover{color:var(--fg)}
@@ -564,8 +572,8 @@ button{cursor:pointer}
 .layer-meta{flex:1;min-width:0}
 .layer-head{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .layer-sub{font-size:10.5px;color:var(--muted);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.layer-acts{display:flex;gap:2px;opacity:.65}
-.layer-item:hover .layer-acts,.layer-item.selected .layer-acts{opacity:1}
+.layer-acts{display:none;gap:2px;flex-shrink:0}
+.layer-item:hover .layer-acts,.layer-item.selected .layer-acts{display:flex}
 .mini-btn{width:20px;height:20px;border-radius:4px;border:0;background:transparent;color:var(--fg-2);display:grid;place-items:center;font-size:11px;padding:0}
 .mini-btn:hover{background:rgba(255,255,255,.1);color:var(--fg)}
 .mini-btn.danger:hover{background:var(--err-bg);color:#fca5a5}
@@ -588,12 +596,13 @@ button{cursor:pointer}
 .input,.select,.textarea{width:100%;background:var(--elev);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--fg);font-size:12px;outline:none;transition:border-color .12s}
 .input:focus,.select:focus,.textarea:focus{border-color:var(--accent)}
 .textarea{min-height:66px;resize:vertical}
+.textarea.compact{min-height:46px;line-height:1.4}
 .row-2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.btn-soft{padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--elev);color:var(--fg);font-size:11.5px;font-weight:500;text-align:center}
+.btn-soft{padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--elev);color:var(--fg);font-size:11.5px;font-weight:500;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .btn-soft:hover{background:var(--elev-h);border-color:var(--line-s)}
 .btn-soft.accent{border-color:rgba(99,102,241,.45);background:var(--accent-bg);color:#c7d2fe}
 
-/* Media Panel */
+/* Media Panel & Inspector Thumbnails */
 .dropzone{border:1.5px dashed var(--line-s);border-radius:9px;padding:14px 10px;text-align:center;background:var(--bg);cursor:pointer;transition:all .15s}
 .dropzone:hover,.dropzone.drag{border-color:var(--accent);background:var(--accent-bg)}
 .media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -602,23 +611,38 @@ button{cursor:pointer}
 .media-info{padding:6px;display:flex;flex-direction:column;gap:4px}
 .media-dim{font-family:var(--mono);font-size:10px;color:var(--muted)}
 .media-alt{font-size:11px;color:var(--fg-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.media-preview-box{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--elev);aspect-ratio:16/10;display:grid;place-items:center}
+.media-preview-box img{width:100%;height:100%;object-fit:cover;display:block}
+.media-preview-empty{font-size:11.5px;color:var(--muted);text-align:center;padding:14px}
+.media-preview-actions{display:flex;flex-wrap:wrap;gap:6px}
+.media-preview-actions .btn-soft.accent{flex:1}
+.item-media-row{display:flex;align-items:center;gap:8px;padding:6px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
+.item-media-thumb{width:52px;height:38px;border-radius:5px;object-fit:cover;background:var(--elev);flex-shrink:0;display:block}
+.item-media-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item-media-meta span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ref-disclosure{font-size:11px;color:var(--muted)}
+.ref-disclosure summary{cursor:pointer;user-select:none;padding:2px 0}
+.ref-disclosure[open] summary{margin-bottom:5px;color:var(--fg-2)}
+.media-target-banner{padding:7px 9px;border-radius:7px;background:var(--accent-bg);border:1px solid rgba(99,102,241,.4);font-size:11px;color:#c7d2fe;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.media-target-banner[hidden]{display:none}
 
 /* Center Artboard Canvas */
-.canvas-wrap{position:relative;overflow:auto;background-color:var(--canvas);background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1px);background-size:20px 20px;display:flex;flex-direction:column;align-items:center;padding:20px 24px 16px;min-width:0;min-height:0}
-.plan-banner{width:100%;max-width:900px;margin-bottom:14px;padding:9px 12px;border-radius:9px;background:var(--accent-bg);border:1px solid rgba(99,102,241,.4);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
+.canvas-wrap{position:relative;overflow:auto;background-color:var(--canvas);background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1px);background-size:20px 20px;display:flex;flex-direction:column;align-items:center;padding:14px 18px 10px;min-width:0;min-height:0}
+.plan-banner{width:100%;max-width:900px;margin-bottom:10px;padding:8px 12px;border-radius:9px;background:var(--accent-bg);border:1px solid rgba(99,102,241,.4);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
 .artboard-sizer{position:relative;flex-shrink:0;margin:0 auto}
-.artboard-stage{position:absolute;top:0;left:0;display:flex;align-items:flex-start;gap:28px;transform-origin:top left;transition:transform .16s ease}
-.artboard{display:flex;flex-direction:column;background:#0a0b0e;border:1px solid var(--line-s);border-radius:14px;box-shadow:0 28px 80px rgba(0,0,0,.6);overflow:hidden;flex-shrink:0}
-.artboard-bar{height:34px;background:#16181f;border-bottom:1px solid var(--line);padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+.artboard-stage{position:absolute;top:0;left:0;display:flex;align-items:stretch;gap:28px;transform-origin:top left;transition:transform .14s ease}
+.artboard{display:flex;flex-direction:column;background:#0a0b0e;border:1px solid var(--line-s);border-radius:12px;box-shadow:0 24px 68px rgba(0,0,0,.55);overflow:hidden;flex-shrink:0}
+.artboard-bar{height:32px;background:#16181f;border-bottom:1px solid var(--line);padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);flex-shrink:0}
 .dots{display:flex;gap:5px}
 .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.16);display:block}
-.ab-url{font-family:var(--mono);font-size:11px;color:var(--fg-2);background:rgba(0,0,0,.28);padding:2px 8px;border-radius:5px}
+.ab-url{font-family:var(--mono);font-size:11px;color:var(--fg-2);background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08);padding:2px 8px;border-radius:5px;outline:none;cursor:pointer;max-width:260px}
+.ab-url:hover,.ab-url:focus{border-color:var(--accent);color:var(--fg)}
 .ab-dim{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
 .artboard iframe{border:0;background:#fff;display:block}
-.artboard.desktop iframe{width:1440px;height:900px}
+.artboard.desktop iframe{width:1440px;height:960px}
 .artboard.mobile{border-radius:26px;border:4px solid #262a34}
 .artboard.mobile iframe{width:390px;height:844px}
-.canvas-hint{margin-top:14px;flex-shrink:0;padding:5px 11px;border-radius:999px;background:rgba(20,22,27,.88);border:1px solid var(--line);font-size:11px;color:var(--muted);text-align:center}
+.canvas-hint{margin-top:8px;flex-shrink:0;padding:4px 10px;border-radius:999px;background:rgba(20,22,27,.86);border:1px solid var(--line);font-size:10.5px;color:var(--muted);text-align:center}
 
 /* Right Inspector: Swatches, Tokens, WCAG Badges, Health */
 .surf-row{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
@@ -924,7 +948,24 @@ const state = {
   saving: false,
   stagedPlan: BOOT.planId ? { planId: BOOT.planId, reviewUrl: "/review/" + BOOT.planId } : null,
   paletteOpen: false,
+  leftCollapsed: false,
+  rightCollapsed: false,
+  pendingMediaItemIndex: null,
+  savedScrollY: {},
+  lastRenderedRoute: "/",
+  pendingScrollToSection: false,
 };
+
+function resolveMediaPreviewSrc(ref, width = 640) {
+  if (typeof ref !== "string") return "";
+  const trimmed = ref.trim();
+  const match = /^image:([0-9a-f]{64})$/i.exec(trimmed);
+  if (match) return "/api/studio/media/" + match[1] + "/" + width + ".webp";
+  if (trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return trimmed;
+  }
+  return "";
+}
 
 // --- OKLCH <-> sRGB helpers for colour controls ---
 function clamp01(v) { return v <= 0 ? 0 : v >= 1 ? 1 : v; }
@@ -1137,32 +1178,105 @@ function previewSrcForRoute(route) {
   return "/api/studio/preview" + normalized + "?rev=" + state.previewRev;
 }
 
-function artboardDimensions() {
-  if (state.viewport === "desktop") return { w: 1442, h: 936 };
-  if (state.viewport === "mobile") return { w: 398, h: 886 };
-  return { w: 1442 + 398 + 28, h: 936 };
+function computeLayoutMetrics() {
+  const wrap = document.getElementById("canvas-viewport");
+  const availW = wrap ? Math.max(240, wrap.clientWidth - 36) : 960;
+  const availH = wrap ? Math.max(360, wrap.clientHeight - 58) : 760;
+
+  if (state.viewport === "desktop") {
+    const scale = state.zoom === "fit" ? Math.max(0.28, Math.min(1, availW / 1442)) : Number(state.zoom);
+    const frameH = Math.max(520, Math.round((availH / scale) - 34));
+    return { scale, w: 1442, h: frameH + 34, desktopH: frameH, mobileH: 844 };
+  }
+  if (state.viewport === "mobile") {
+    const scale = state.zoom === "fit" ? Math.max(0.28, Math.min(1, availW / 398, availH / 886)) : Number(state.zoom);
+    const frameH = Math.max(560, Math.round((availH / scale) - 40));
+    return { scale, w: 398, h: frameH + 40, desktopH: 760, mobileH: frameH };
+  }
+  const totalW = 1442 + 398 + 28;
+  const scale = state.zoom === "fit" ? Math.max(0.22, Math.min(1, availW / totalW)) : Number(state.zoom);
+  const frameH = Math.max(520, Math.round((availH / scale) - 34));
+  return { scale, w: totalW, h: frameH + 34, desktopH: frameH, mobileH: Math.max(560, frameH - 6) };
 }
 
 function computeFitScale() {
-  const wrap = document.getElementById("canvas-viewport");
-  if (!wrap) return 1;
-  const availW = Math.max(220, wrap.clientWidth - 36);
-  const availH = Math.max(280, wrap.clientHeight - 72);
-  const dims = artboardDimensions();
-  return Math.max(0.22, Math.min(1, availW / dims.w, availH / dims.h));
+  return computeLayoutMetrics().scale;
 }
 
 function applyZoom() {
   const stage = document.getElementById("artboard-stage");
   const sizer = document.getElementById("artboard-sizer");
   if (!stage) return;
-  const scale = state.zoom === "fit" ? computeFitScale() : Number(state.zoom);
-  const dims = artboardDimensions();
-  if (sizer) {
-    sizer.style.width = Math.round(dims.w * scale) + "px";
-    sizer.style.height = Math.round(dims.h * scale) + "px";
+  const m = computeLayoutMetrics();
+  const desktopFrame = stage.querySelector(".artboard.desktop iframe");
+  if (desktopFrame) {
+    desktopFrame.style.height = m.desktopH + "px";
+    const dimEl = stage.querySelector(".artboard.desktop .ab-dim");
+    if (dimEl) dimEl.textContent = "1440 × " + m.desktopH;
   }
-  stage.style.transform = "scale(" + scale.toFixed(3) + ")";
+  const mobileFrame = stage.querySelector(".artboard.mobile iframe");
+  if (mobileFrame) {
+    mobileFrame.style.height = m.mobileH + "px";
+    const dimEl = stage.querySelector(".artboard.mobile .ab-dim");
+    if (dimEl) dimEl.textContent = "390 × " + m.mobileH;
+  }
+  if (sizer) {
+    sizer.style.width = Math.round(m.w * m.scale) + "px";
+    sizer.style.height = Math.round(m.h * m.scale) + "px";
+  }
+  stage.style.transform = "scale(" + m.scale.toFixed(3) + ")";
+}
+
+function syncArtboardRouteSelects() {
+  const pages = listPageEntries();
+  document.querySelectorAll("#artboard-stage select.ab-url").forEach((sel) => {
+    sel.innerHTML = "";
+    pages.forEach((entry) => {
+      const opt = document.createElement("option");
+      opt.value = entry.route;
+      opt.textContent = entry.route;
+      if (entry.route === state.activeRoute) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+function scrollArtboardsToSection(idx, behavior) {
+  document.querySelectorAll("#artboard-stage iframe").forEach((iframe) => {
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc) return;
+      const sec = doc.querySelector('[data-cms-section-index="' + idx + '"]');
+      if (sec) sec.scrollIntoView({ behavior: behavior || "smooth", block: "nearest" });
+    } catch {
+      // Cross-origin frame safeguard
+    }
+  });
+}
+
+function mirrorFieldToArtboards(sectionIdx, fieldKey, value) {
+  document.querySelectorAll("#artboard-stage iframe").forEach((iframe) => {
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc) return;
+      const el = doc.querySelector('[data-cms-section-index="' + sectionIdx + '"] [data-cms-field="' + fieldKey + '"]');
+      if (el && el.tagName !== "IMG") {
+        el.textContent = value;
+      }
+    } catch {
+      // Cross-origin frame safeguard
+    }
+  });
+}
+
+function switchStudioRoute(route) {
+  if (!route || route === state.activeRoute) return;
+  state.activeRoute = route;
+  state.selectedSection = 0;
+  state.savedScrollY = {};
+  state.pendingScrollToSection = false;
+  renderAllPanels();
+  reloadArtboards();
 }
 
 function buildArtboards() {
@@ -1179,22 +1293,27 @@ function buildArtboards() {
             { kind: "mobile", label: "Mobile", dim: "390 × 844" },
           ];
 
-  for (const spec of specs) {
+  specs.forEach((spec, frameIdx) => {
     const frame = document.createElement("div");
     frame.className = "artboard " + spec.kind;
     const bar = document.createElement("div");
     bar.className = "artboard-bar";
-    bar.innerHTML = '<div class="dots"><i></i><i></i><i></i></div><span class="ab-url"></span><span class="ab-dim">' + spec.dim + "</span>";
-    const urlEl = bar.querySelector(".ab-url");
-    if (urlEl) urlEl.textContent = state.activeRoute;
+    bar.innerHTML = '<div class="dots"><i></i><i></i><i></i></div><select class="ab-url" aria-label="Switch route"></select><span class="ab-dim">' + spec.dim + "</span>";
+    const urlSel = bar.querySelector("select.ab-url");
+    if (urlSel) {
+      urlSel.addEventListener("change", () => switchStudioRoute(urlSel.value));
+    }
     const iframe = document.createElement("iframe");
+    iframe.dataset.frameIdx = String(frameIdx);
     iframe.title = spec.label + " preview of " + state.activeRoute;
     iframe.src = previewSrcForRoute(state.activeRoute);
     iframe.addEventListener("load", () => attachArtboardOverlay(iframe));
     frame.appendChild(bar);
     frame.appendChild(iframe);
     stage.appendChild(frame);
-  }
+  });
+  state.lastRenderedRoute = state.activeRoute;
+  syncArtboardRouteSelects();
   applyZoom();
 }
 
@@ -1204,10 +1323,22 @@ function reloadArtboards() {
     buildArtboards();
     return;
   }
+  const sameRoute = state.lastRenderedRoute === state.activeRoute;
+  if (sameRoute) {
+    iframes.forEach((iframe) => {
+      try {
+        const key = iframe.dataset.frameIdx || "0";
+        state.savedScrollY[key] = iframe.contentWindow ? iframe.contentWindow.scrollY : 0;
+      } catch {
+        // Ignore
+      }
+    });
+  } else {
+    state.savedScrollY = {};
+    state.lastRenderedRoute = state.activeRoute;
+  }
   const src = previewSrcForRoute(state.activeRoute);
-  document.querySelectorAll("#artboard-stage .ab-url").forEach((n) => {
-    n.textContent = state.activeRoute;
-  });
+  syncArtboardRouteSelects();
   iframes.forEach((iframe) => {
     iframe.src = src;
   });
@@ -1253,8 +1384,27 @@ function attachArtboardOverlay(iframe) {
   doc.querySelectorAll("a").forEach((anchor) => {
     anchor.addEventListener("click", (ev) => {
       ev.preventDefault();
+      if (ev.metaKey || ev.ctrlKey) {
+        const href = anchor.getAttribute("href") || "";
+        if (href.startsWith("/") && !href.startsWith("//")) {
+          const clean = href.split(/[?#]/)[0] || "/";
+          if (listPageEntries().some((p) => p.route === clean)) {
+            switchStudioRoute(clean);
+          }
+        }
+      }
     });
   });
+
+  // Restore scroll position or scroll newly inserted/selected section into view
+  const frameKey = iframe.dataset.frameIdx || "0";
+  if (state.pendingScrollToSection) {
+    const targetSec = doc.querySelector('[data-cms-section-index="' + state.selectedSection + '"]');
+    if (targetSec) targetSec.scrollIntoView({ behavior: "instant", block: "center" });
+    state.pendingScrollToSection = false;
+  } else if (typeof state.savedScrollY[frameKey] === "number" && state.savedScrollY[frameKey] > 0) {
+    iframe.contentWindow?.scrollTo(0, state.savedScrollY[frameKey]);
+  }
 
   doc.querySelectorAll("[data-cms-section-index]").forEach((sec) => {
     const idx = Number(sec.getAttribute("data-cms-section-index"));
@@ -1410,6 +1560,7 @@ function renderLayersPanel() {
         renderLayersPanel();
         renderBlockInspector();
         syncArtboardSelectionHighlight();
+        scrollArtboardsToSection(idx, "smooth");
       });
       container.appendChild(row);
     });
@@ -1442,6 +1593,7 @@ function reorderSection(from, to) {
   if (!moved) return;
   page.sections.splice(to, 0, moved);
   state.selectedSection = to;
+  state.pendingScrollToSection = true;
   mutateFile(routeToFile(state.activeRoute), page);
 }
 
@@ -1452,6 +1604,7 @@ function duplicateSection(idx) {
   delete copy.id;
   page.sections.splice(idx + 1, 0, copy);
   state.selectedSection = idx + 1;
+  state.pendingScrollToSection = true;
   mutateFile(routeToFile(state.activeRoute), page);
 }
 
@@ -1471,6 +1624,7 @@ function addBlock(tpl) {
   page.sections.splice(insertAt, 0, nextBlock);
   state.selectedSection = insertAt;
   state.paletteOpen = false;
+  state.pendingScrollToSection = true;
   mutateFile(routeToFile(state.activeRoute), page);
 }
 
@@ -1597,9 +1751,72 @@ function renderPagesPanel() {
 }
 
 // --- Left Rail: Media ---
+function syncSidebarStates() {
+  const ws = document.getElementById("workspace");
+  if (ws) {
+    ws.dataset.leftCollapsed = String(state.leftCollapsed);
+    ws.dataset.rightCollapsed = String(state.rightCollapsed);
+  }
+  const leftBtn = document.getElementById("btn-toggle-left");
+  const rightBtn = document.getElementById("btn-toggle-right");
+  if (leftBtn) leftBtn.setAttribute("aria-pressed", String(state.leftCollapsed));
+  if (rightBtn) rightBtn.setAttribute("aria-pressed", String(state.rightCollapsed));
+  setTimeout(applyZoom, 200);
+}
+
+function openMediaPicker(itemIndex) {
+  state.pendingMediaItemIndex = typeof itemIndex === "number" ? itemIndex : null;
+  if (state.leftCollapsed) {
+    state.leftCollapsed = false;
+    syncSidebarStates();
+  }
+  const ws = document.getElementById("workspace");
+  if (ws && window.innerWidth <= 1024) {
+    ws.dataset.pane = "left";
+    document.querySelectorAll("[data-mobile-pane]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-mobile-pane") === "left")),
+    );
+  }
+  const mediaTab = document.querySelector('[aria-controls="panel-media"]');
+  if (mediaTab instanceof HTMLElement) mediaTab.click();
+  renderMediaPanel();
+}
+
 function renderMediaPanel() {
   const grid = document.getElementById("media-grid");
+  const banner = document.getElementById("media-target-banner");
   if (!grid) return;
+
+  if (banner) {
+    const page = activePageDoc();
+    const sec = page && Array.isArray(page.sections) ? page.sections[state.selectedSection] : null;
+    if (sec && (sec.type === "hero" || sec.type === "intro" || sec.type === "values" || sec.type === "services" || sec.type === "logos")) {
+      const targetName =
+        typeof state.pendingMediaItemIndex === "number" && Array.isArray(sec.items) && sec.items[state.pendingMediaItemIndex]
+          ? sec.type + " · " + (sec.items[state.pendingMediaItemIndex].title || sec.items[state.pendingMediaItemIndex].name || "Item " + (state.pendingMediaItemIndex + 1))
+          : "Block #" + (state.selectedSection + 1) + " · " + sec.type;
+      banner.hidden = false;
+      banner.innerHTML = "";
+      const txt = document.createElement("span");
+      txt.textContent = "Target: " + targetName;
+      banner.appendChild(txt);
+      if (typeof state.pendingMediaItemIndex === "number") {
+        const clr = document.createElement("button");
+        clr.type = "button";
+        clr.className = "mini-btn";
+        clr.title = "Clear item target";
+        clr.textContent = "×";
+        clr.addEventListener("click", () => {
+          state.pendingMediaItemIndex = null;
+          renderMediaPanel();
+        });
+        banner.appendChild(clr);
+      }
+    } else {
+      banner.hidden = true;
+    }
+  }
+
   grid.innerHTML = "";
   if (!Array.isArray(state.media) || state.media.length === 0) {
     grid.innerHTML = '<div class="box" style="grid-column:1/-1;color:var(--muted)">No uploaded photos yet. Drop an image above to upload to R2.</div>';
@@ -1610,7 +1827,7 @@ function renderMediaPanel() {
     card.className = "media-card";
     const img = document.createElement("img");
     img.className = "media-thumb";
-    img.src = "/media/" + asset.hash + "/320.webp";
+    img.src = "/api/studio/media/" + asset.hash + "/320.webp";
     img.alt = asset.alt || "Uploaded media";
     img.loading = "lazy";
     const info = document.createElement("div");
@@ -1645,10 +1862,15 @@ function applyMediaToSelectedBlock(asset) {
   };
   if (sec.type === "hero" || sec.type === "intro" || sec.type === "values") {
     sec.media = mediaRef;
+    state.pendingMediaItemIndex = null;
     mutateFile(routeToFile(state.activeRoute), page);
-  } else if (sec.type === "services" && Array.isArray(sec.items) && sec.items[0]) {
-    sec.items[0].media = mediaRef;
-    mutateFile(routeToFile(state.activeRoute), page);
+  } else if ((sec.type === "services" || sec.type === "logos") && Array.isArray(sec.items)) {
+    const idx = typeof state.pendingMediaItemIndex === "number" && sec.items[state.pendingMediaItemIndex] ? state.pendingMediaItemIndex : 0;
+    if (sec.items[idx]) {
+      sec.items[idx].media = mediaRef;
+      state.pendingMediaItemIndex = null;
+      mutateFile(routeToFile(state.activeRoute), page);
+    }
   }
 }
 
@@ -1757,9 +1979,10 @@ function renderBlockInspector() {
   const copyBox = document.createElement("div");
   copyBox.className = "box";
   copyBox.innerHTML = '<div class="sec-title"><span>Content</span></div>';
-  const addText = (key, label, multiline, optional) => {
+  const addText = (key, label, multiline, optional, compact) => {
     const el = document.createElement(multiline ? "textarea" : "input");
-    el.className = multiline ? "textarea" : "input";
+    el.className = multiline ? (compact ? "textarea compact" : "textarea") : "input";
+    if (multiline && compact) el.rows = 2;
     el.dataset.fieldKey = key;
     el.value = typeof sec[key] === "string" ? sec[key] : "";
     const applyValue = () => {
@@ -1772,6 +1995,7 @@ function renderBlockInspector() {
     };
     el.addEventListener("input", () => {
       applyValue();
+      mirrorFieldToArtboards(idx, key, el.value);
       const file = routeToFile(state.activeRoute);
       state.files[file] = JSON.stringify(page, null, 2) + "\\n";
       scheduleSave(false);
@@ -1785,11 +2009,11 @@ function renderBlockInspector() {
 
   addText("eyebrow", "Eyebrow", false, true);
   if (sec.type === "hero") {
-    addText("headline", "Headline", false, false);
+    addText("headline", "Headline", true, false, true);
     addText("subheadline", "Subheadline", true, false);
     addText("announcement", "Announcement pill", false, true);
   } else {
-    addText("heading", "Heading", false, false);
+    addText("heading", "Heading", true, false, true);
     if (sec.type === "intro" || sec.type === "cta-band") addText("body", "Body", true, sec.type === "cta-band");
     if (sec.type === "services" || sec.type === "values" || sec.type === "faq" || sec.type === "contact") addText("lead", "Lead copy", true, true);
     if (sec.type === "proof-band") addText("subtext", "Subtext", true, true);
@@ -1861,14 +2085,89 @@ function renderBlockInspector() {
     const mediaBox = document.createElement("div");
     mediaBox.className = "box";
     mediaBox.innerHTML = '<div class="sec-title"><span>Media</span></div>';
+
+    const previewBox = document.createElement("div");
+    previewBox.className = "media-preview-box";
+    const previewSrc = sec.media && sec.media.image ? resolveMediaPreviewSrc(sec.media.image, 640) : "";
+    if (previewSrc) {
+      const thumb = document.createElement("img");
+      thumb.src = previewSrc;
+      thumb.alt = (sec.media && sec.media.alt) || "Section image preview";
+      previewBox.appendChild(thumb);
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "media-preview-empty";
+      empty.textContent = "No image selected";
+      previewBox.appendChild(empty);
+    }
+
+    const actionsRow = document.createElement("div");
+    actionsRow.className = "media-preview-actions";
+    const browseBtn = document.createElement("button");
+    browseBtn.type = "button";
+    browseBtn.className = "btn-soft accent";
+    browseBtn.textContent = previewSrc ? "Library" : "Media Library";
+    browseBtn.addEventListener("click", () => openMediaPicker(null));
+
+    const directFileIn = document.createElement("input");
+    directFileIn.type = "file";
+    directFileIn.accept = "image/*";
+    directFileIn.hidden = true;
+    const uploadBtn = document.createElement("button");
+    uploadBtn.type = "button";
+    uploadBtn.className = "btn-soft";
+    uploadBtn.textContent = "Upload";
+    uploadBtn.addEventListener("click", () => directFileIn.click());
+    directFileIn.addEventListener("change", async () => {
+      const file = directFileIn.files && directFileIn.files[0];
+      if (!file) return;
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "Uploading…";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const derivedAlt = (sec.media && sec.media.alt) || file.name.replace(/\\.[^.]+$/, "").replace(/[-_]+/g, " ");
+        fd.append("alt", derivedAlt);
+        const res = await apiJson("/api/studio/upload", { method: "POST", body: fd });
+        const rec = res.record || res;
+        if (rec && rec.hash) {
+          state.media = [rec, ...state.media.filter((m) => m.hash !== rec.hash)];
+          sec.media = {
+            image: "image:" + rec.hash,
+            alt: rec.alt || derivedAlt || "Site photography",
+            width: rec.width || 1200,
+            height: rec.height || 800,
+          };
+          commit();
+        }
+      } catch {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "Upload";
+      }
+    });
+
+    actionsRow.append(browseBtn, uploadBtn, directFileIn);
+    if (sec.media) {
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "btn-soft";
+      clearBtn.textContent = "Remove";
+      clearBtn.addEventListener("click", () => {
+        delete sec.media;
+        commit();
+      });
+      actionsRow.appendChild(clearBtn);
+    }
+
+    const altIn = document.createElement("textarea");
+    altIn.className = "textarea compact";
+    altIn.rows = 2;
+    altIn.placeholder = "Descriptive alt text";
+    altIn.value = (sec.media && sec.media.alt) || "";
     const imgIn = document.createElement("input");
     imgIn.className = "input";
     imgIn.placeholder = "image:<64-hex> or /photo.jpg";
     imgIn.value = (sec.media && sec.media.image) || "";
-    const altIn = document.createElement("input");
-    altIn.className = "input";
-    altIn.placeholder = "Descriptive alt text";
-    altIn.value = (sec.media && sec.media.alt) || "";
     const updateMedia = () => {
       const img = imgIn.value.trim();
       const alt = altIn.value.trim();
@@ -1884,15 +2183,14 @@ function renderBlockInspector() {
     };
     imgIn.addEventListener("change", updateMedia);
     altIn.addEventListener("change", updateMedia);
-    const browseBtn = document.createElement("button");
-    browseBtn.type = "button";
-    browseBtn.className = "btn-soft";
-    browseBtn.textContent = "Pick from Media Library";
-    browseBtn.addEventListener("click", () => {
-      const mediaTab = document.querySelector('[aria-controls="panel-media"]');
-      if (mediaTab instanceof HTMLElement) mediaTab.click();
-    });
-    mediaBox.append(makeField("Image reference", imgIn), makeField("Alt text", altIn), browseBtn);
+
+    const refDetails = document.createElement("details");
+    refDetails.className = "ref-disclosure";
+    const refSum = document.createElement("summary");
+    refSum.textContent = "Image reference";
+    refDetails.append(refSum, imgIn);
+
+    mediaBox.append(previewBox, actionsRow, makeField("Alt text", altIn), refDetails);
     root.appendChild(mediaBox);
   }
 
@@ -1961,6 +2259,30 @@ function renderBlockInspector() {
         ch.appendChild(del);
       }
       card.appendChild(ch);
+      if (sec.type === "services" || (item.media && item.media.image)) {
+        const itemMediaRow = document.createElement("div");
+        itemMediaRow.className = "item-media-row";
+        const itemSrc = item.media && item.media.image ? resolveMediaPreviewSrc(item.media.image, 320) : "";
+        if (itemSrc) {
+          const im = document.createElement("img");
+          im.className = "item-media-thumb";
+          im.src = itemSrc;
+          im.alt = item.media.alt || item.title || "Item image";
+          itemMediaRow.appendChild(im);
+        }
+        const meta = document.createElement("div");
+        meta.className = "item-media-meta";
+        const metaTxt = document.createElement("span");
+        metaTxt.textContent = itemSrc ? (item.media.alt || "Photo attached") : "No photo";
+        meta.appendChild(metaTxt);
+        const pickBtn = document.createElement("button");
+        pickBtn.type = "button";
+        pickBtn.className = "btn-soft";
+        pickBtn.textContent = itemSrc ? "Replace" : "Add photo";
+        pickBtn.addEventListener("click", () => openMediaPicker(i));
+        itemMediaRow.append(meta, pickBtn);
+        card.appendChild(itemMediaRow);
+      }
       const itemKeys = Object.keys(item).filter((k) => typeof item[k] === "string");
       itemKeys.slice(0, 4).forEach((k) => {
         const inp = document.createElement(k === "summary" || k === "quote" || k === "answer" || k === "description" ? "textarea" : "input");
@@ -2399,7 +2721,12 @@ function openStageModal() {
       statusEl.textContent = "";
     }
   }
+  submitBtn.hidden = false;
   submitBtn.disabled = changes.length === 0 || (insp && !insp.valid);
+  const approveNowBtn = document.getElementById("approve-now-btn");
+  if (approveNowBtn && BOOT.demoMode) {
+    approveNowBtn.textContent = "Approve & Publish (Demo)";
+  }
   modal.hidden = false;
 }
 
@@ -2428,9 +2755,13 @@ async function stagePreview() {
     statusEl.textContent = "Immutable preview staged (plan " + plan.planId.slice(0, 8) + "…).";
     if (reviewLink) {
       reviewLink.href = "/review/" + plan.planId;
-      reviewLink.textContent = "Open /review/" + plan.planId;
+      reviewLink.textContent = "Open Review Page ↗";
     }
-    if (approveNowBtn) approveNowBtn.disabled = false;
+    if (approveNowBtn) {
+      approveNowBtn.disabled = false;
+      if (BOOT.demoMode) approveNowBtn.textContent = "Approve & Publish (Demo)";
+    }
+    submitBtn.hidden = true;
     if (stagedBox) stagedBox.hidden = false;
   } catch (err) {
     statusEl.className = "modal-status err";
@@ -2443,6 +2774,35 @@ async function approveStagedPlanNow() {
   const statusEl = document.getElementById("stage-modal-status");
   const approveNowBtn = document.getElementById("approve-now-btn");
   if (!state.stagedPlan || !state.stagedPlan.planId) return;
+
+  if (BOOT.demoMode) {
+    if (approveNowBtn) approveNowBtn.disabled = true;
+    if (statusEl) {
+      statusEl.className = "modal-status";
+      statusEl.textContent = "Publishing approved version (demo passkey)…";
+    }
+    try {
+      const result = await apiJson("/api/demo/approve/" + state.stagedPlan.planId, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      if (statusEl) {
+        statusEl.className = "modal-status ok";
+        statusEl.textContent = result.status === "published" ? "Published! Your changes are live now." : "Approved (" + result.status + ").";
+      }
+      await fetch("/api/studio/draft", { method: "DELETE" }).catch(() => undefined);
+      await loadStudioState();
+    } catch (err) {
+      if (statusEl) {
+        statusEl.className = "modal-status err";
+        statusEl.textContent = "Not approved: " + (err instanceof Error ? err.message : String(err));
+      }
+      if (approveNowBtn) approveNowBtn.disabled = false;
+    }
+    return;
+  }
+
   if (!window.PublicKeyCredential || typeof PublicKeyCredential.parseRequestOptionsFromJSON !== "function") {
     if (statusEl) {
       statusEl.className = "modal-status err";
@@ -2666,13 +3026,42 @@ function wireEvents() {
     });
   });
 
+  // Sidebar collapse toggles
+  document.getElementById("btn-toggle-left")?.addEventListener("click", () => {
+    state.leftCollapsed = !state.leftCollapsed;
+    syncSidebarStates();
+  });
+  document.getElementById("btn-toggle-right")?.addEventListener("click", () => {
+    state.rightCollapsed = !state.rightCollapsed;
+    syncSidebarStates();
+  });
+
   // Keyboard shortcuts
   window.addEventListener("keydown", (ev) => {
+    const inField = document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA" || document.activeElement.isContentEditable);
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
-      if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) return;
+      if (inField) return;
       ev.preventDefault();
       if (ev.shiftKey) document.getElementById("btn-redo")?.click();
       else document.getElementById("btn-undo")?.click();
+      return;
+    }
+    if ((ev.metaKey || ev.ctrlKey) && ev.key === "\\\\") {
+      ev.preventDefault();
+      const collapseBoth = !(state.leftCollapsed && state.rightCollapsed);
+      state.leftCollapsed = collapseBoth;
+      state.rightCollapsed = collapseBoth;
+      syncSidebarStates();
+      return;
+    }
+    if (!inField && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+      if (ev.key === "[") {
+        state.leftCollapsed = !state.leftCollapsed;
+        syncSidebarStates();
+      } else if (ev.key === "]") {
+        state.rightCollapsed = !state.rightCollapsed;
+        syncSidebarStates();
+      }
     }
   });
 }
@@ -2743,6 +3132,7 @@ export function renderStudioAppPage(opts: {
 <div class="app">
   <header class="topbar" role="banner">
     <div class="tb-left">
+      <button id="btn-toggle-left" class="icon-btn panel-toggle" type="button" title="Toggle left panel ([)" aria-label="Toggle left panel" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>
       <div class="tb-brand">${STUDIO_MARK_SVG}<span>Studio</span></div>
       <span class="site-tag" title="${escapeHtml(opts.siteName)}">${escapeHtml(opts.siteName)}</span>
       ${demoBadge}
@@ -2775,6 +3165,7 @@ export function renderStudioAppPage(opts: {
       <button id="btn-redo" class="icon-btn" type="button" title="Redo (⇧⌘Z)" aria-label="Redo" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
       <button id="btn-reset" class="icon-btn" type="button" title="Discard draft and sync with live">Reset</button>
       <button id="btn-stage" class="cta-primary" type="button">Stage Preview &amp; Approve</button>
+      <button id="btn-toggle-right" class="icon-btn panel-toggle" type="button" title="Toggle inspector (])" aria-label="Toggle inspector" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg></button>
     </div>
   </header>
 
@@ -2816,6 +3207,7 @@ export function renderStudioAppPage(opts: {
       </section>
 
       <section id="panel-media" class="rail-body" role="tabpanel" hidden>
+        <div id="media-target-banner" class="media-target-banner" hidden></div>
         <div class="sec-title"><span>Upload Photo</span></div>
         <div class="field">
           <label for="media-alt-input">Alt text description</label>
