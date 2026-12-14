@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "title": "Multi-Family Electrical Contracting — Snohomish County | Alder & Pine",
+  "description": "Ground-up multi-family electrical rough-ins, modular meter stacks, EV-ready garages, and PUD coordination for 12-to-120-unit builds in Snohomish County.",
+  "ogImage": "/assets/craft-conduit.webp",
+  "sections": [
+    {
+      "id": "mf-hero",
+      "type": "hero",
+      "variant": "split",
+      "surface": "dark",
+      "eyebrow": "Multi-Family Division",
+      "headline": "Multi-family electrical crews built to protect your critical path.",
+      "subheadline": "From modular 1,200A meter banks and podium-deck undergrounds to unit rough-in and EV-ready stalls, we staff Snohomish multi-family builds so framing and insulation never wait on electrical.",
+      "primaryCta": {
+        "label": "Send bid plans",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call estimating · (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      },
+      "stats": [
+        {
+          "value": "12–120",
+          "label": "Typical unit count per project"
+        },
+        {
+          "value": "5 days",
+          "label": "Turnaround on plan-set bids"
+        },
+        {
+          "value": "100%",
+          "label": "In-house W-2 EL01 crews"
+        }
+      ],
+      "media": {
+        "image": "/assets/craft-conduit.webp",
+        "alt": "Symmetrical galvanized conduit feeders and junction headers installed inside a multi-family electrical room",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "mf-case-study",
+      "type": "prose",
+      "variant": "case-study",
+      "surface": "default",
+      "eyebrow": "Field Case Study",
+      "heading": "Cedar Commons — 48-Unit Mixed-Use Podium Build in Marysville",
+      "subtitle": "How early switchgear submittals, pre-fab unit rough-in kits, and phased floor inspections delivered temporary power three weeks ahead of drywall.",
+      "updatedAt": "2026-02-18",
+      "markdown": "### Project Scope & Challenge\n\nCedar Commons paired a post-tensioned concrete garage podium with four wood-framed residential levels and 3,800 square feet of ground-floor retail. Long factory lead times on modular meter stacks threatened to push permanent energization past the winter weather window.\n\n### How Our Crew Delivered\n\n- **Submittal-first gear release:** Within 72 hours of award, our commercial estimator finalized NEC Article 220 demand calculations and released Eaton modular meter stacks directly from regional allocation.\n- **Podium slab precision:** Before concrete pour, our foreman laid out every slab stub-up and EV-ready garage conduit raceway against structural drawings, eliminating core drilling after tensioning.\n- **Phased floor rough-in:** We pre-kitted dwelling-unit panels, AFCI/GFCI breakers, and low-voltage chases by floor so L&I rough-in inspections cleared sequentially behind the framing crew.\n- **Snohomish PUD vault handoff:** Our office coordinated primary trench inspection, vault grounding, and CT metering sign-off in one scheduled utility window.\n\n### Outcome\n\nZero failed L&I rough-in inspections across 48 residential units, house panels, and 16 EV-ready parking stalls—handed over 11 days ahead of the general contractor's substantial completion date."
+    },
+    {
+      "id": "mf-faq",
+      "type": "faq",
+      "variant": "accordion",
+      "surface": "muted",
+      "eyebrow": "GC & Developer Questions",
+      "heading": "Multi-family bidding, switchgear lead times, and EV readiness.",
+      "items": [
+        {
+          "question": "Can you assist with value engineering and EV-ready code compliance before permit?",
+          "answer": "Yes. Washington's building and energy codes impose strict EV-ready and EV-capable stall ratios on new multi-family projects. We review preliminary sets to right-size transformer capacity using load-managed charging strategies that avoid unnecessary switchgear upsizing."
+        },
+        {
+          "question": "How do you manage long lead times on multi-family meter banks?",
+          "answer": "We quote gear from multiple UL-listed manufacturers simultaneously and issue submittal packages immediately upon letter of intent so meter stacks are queued months before slab pour."
+        },
+        {
+          "question": "Do you also handle fire-alarm pathway rough-in and common-area lighting controls?",
+          "answer": "Yes. Our scope routinely covers common-area egress lighting, exterior site poles, mechanical HVAC feeders, and coordinated conduit pathways for life-safety and access-control trades."
+        }
+      ]
+    },
+    {
+      "id": "mf-cta",
+      "type": "cta-band",
+      "variant": "centered",
+      "surface": "dark",
+      "eyebrow": "Invite Us to Bid",
+      "heading": "Planning a townhome or apartment project in Snohomish County?",
+      "body": "Share your architectural or MEP plan set and target schedule. Our multi-family estimator will return an itemized bid with switchgear lead-time options.",
+      "primaryCta": {
+        "label": "Submit plans for a bid",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call (360) 555-0148",
+        "href": "tel:+13605550148",
+        "style": "outline"
+      }
+    }
+  ]
+}

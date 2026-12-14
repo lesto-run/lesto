@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "title": "Atelier Marceau — Architecture & Spatial Design | Portland & Kyoto",
+  "description": "Architecture and spatial design practice in Portland and Kyoto crafting private timber residences, honed-stone pavilions, and daylit cultural interiors.",
+  "ogImage": "/assets/hero-pavilion.webp",
+  "sections": [
+    {
+      "id": "opening",
+      "type": "hero",
+      "variant": "editorial",
+      "surface": "default",
+      "eyebrow": "Portland · Kyoto · Est. 2014",
+      "headline": "Architecture calibrated to rain, shadow, and the weight of stone.",
+      "subheadline": "Atelier Marceau designs private residences, timber pavilions, and cultural interiors across the Pacific Northwest and Japan—buildings meant to gather patina rather than resist time.",
+      "primaryCta": {
+        "label": "Explore selected commissions",
+        "href": "/commissions",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Begin a commission inquiry",
+        "href": "/contact",
+        "style": "outline"
+      },
+      "media": {
+        "image": "/assets/hero-pavilion.webp",
+        "alt": "Cantilevered charred-cedar and honed-limestone residential pavilion nestled among tall Douglas firs overlooking a misty river gorge at dusk",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2",
+        "caption": "Hood River Cedar Pavilion — Completed 2025, Douglas fir glulam and bush-hammered basalt."
+      }
+    },
+    {
+      "id": "thesis",
+      "type": "intro",
+      "variant": "editorial-pull",
+      "surface": "muted",
+      "eyebrow": "Spatial Thesis",
+      "heading": "We draw fewer rooms, and spend twice as long resolving how light enters them.",
+      "body": "Working across Portland's rain-washed river valleys and Kyoto's quiet timber machiya, our studio treats architecture as a slow craft of proportion, joinery, and daylight. Every commission begins with a full-season solar and wind study on site before a single wall is fixed on paper.",
+      "highlights": [
+        "Full-scale timber joinery and plaster mockups built before tender",
+        "Direct collaboration with Oregon sawmills and Kyoto plasterers",
+        "Twelve-month post-occupancy daylight and thermal calibration"
+      ],
+      "cta": {
+        "label": "Examine our studio practice",
+        "href": "/practice",
+        "style": "outline"
+      },
+      "media": {
+        "image": "/assets/material-study.webp",
+        "alt": "Architectural material composition showing honed Jura limestone, hand-planed Port Orford cedar, blackened brass hardware, and lime plaster samples bathed in low raking light",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2",
+        "caption": "Material palette study — Port Orford cedar, Jura limestone, and mineral lime wash."
+      }
+    },
+    {
+      "id": "disciplines",
+      "type": "services",
+      "variant": "editorial-list",
+      "surface": "default",
+      "eyebrow": "Three Architectural Disciplines",
+      "heading": "From rural timber residences to museum daylighting and bespoke interiors.",
+      "lead": "We accept six to eight new commissions per year so both founding principals remain directly at the drawing board from feasibility through final site walk.",
+      "items": [
+        {
+          "title": "Private Residences & Pavilions",
+          "badge": "Ground-Up Architecture",
+          "price": "12% – 15% of construction · $1.8M+ budgets",
+          "summary": "Site-anchored homes in heavy timber, board-formed concrete, and local stone—shaped for overcast northern winters, deep eaves, and effortless indoor-outdoor thresholds.",
+          "href": "/commissions/residences",
+          "features": [
+            "Topographical & solar-path siting",
+            "Passive thermal envelope detailing",
+            "Full construction administration"
+          ]
+        },
+        {
+          "title": "Cultural Spaces & Galleries",
+          "badge": "Civic & Institutional",
+          "price": "Custom architectural fee · Schematic to CA",
+          "summary": "Museums, craft archives, reading rooms, and adaptive reuse of historic industrial timber structures tuned for UV-safe northern daylight and acoustic calm.",
+          "href": "/commissions/cultural",
+          "features": [
+            "Museum-grade baffled skylighting",
+            "Acoustic lime plaster & wood baffles",
+            "Donor & curatorial stakeholder workshops"
+          ]
+        },
+        {
+          "title": "Spatial Interiors & Custom Millwork",
+          "badge": "Bespoke Craft",
+          "price": "Starting at $65,000 design fee",
+          "summary": "Architectural interiors where cabinetry, stone hearths, bronze pulls, and lighting coves are drawn at 1:1 scale alongside the builders who fabricate them.",
+          "href": "/contact",
+          "features": [
+            "Solid-timber mortise-and-tenon joinery",
+            "Custom cast-bronze lighting & hardware",
+            "Natural clay and slaked-lime wall finishes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metrics",
+      "type": "proof-band",
+      "variant": "monumental",
+      "surface": "dark",
+      "eyebrow": "Practice Ledger",
+      "heading": "Twelve years of measured, durable work across two continents.",
+      "subtext": "Every structure is documented in physical models, 1:1 material samples, and open-book contractor coordination from first sketch to occupancy.",
+      "stats": [
+        {
+          "value": "12",
+          "label": "Years of independent studio practice"
+        },
+        {
+          "value": "28",
+          "label": "Completed residences & cultural spaces"
+        },
+        {
+          "value": "2",
+          "label": "Studios in Portland, OR & Kyoto"
+        },
+        {
+          "value": "7",
+          "label": "AIA Honor & international monograph citations"
+        }
+      ]
+    },
+    {
+      "id": "principles",
+      "type": "values",
+      "variant": "split-story",
+      "surface": "default",
+      "eyebrow": "Material Ethics",
+      "heading": "Three convictions that govern every joint and threshold.",
+      "lead": "Ornament fades quickly; honest structure, calm acoustics, and generous daylight grow richer every decade.",
+      "media": {
+        "image": "/assets/courtyard-gallery.webp",
+        "alt": "Serene architectural gallery corridor with board-formed concrete walls, a vertical Douglas fir screen, and soft indirect daylight reflecting across a pale stone floor",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2",
+        "caption": "Cascade Center for Contemporary Craft — North-facing gallery walk and moss courtyard."
+      },
+      "items": [
+        {
+          "number": "01",
+          "title": "Calibrate for the grayest day of the year",
+          "description": "In Oregon and Kyoto, winter light is diffused and low. We shape deep soffits, pale lime walls, and clerestory lanterns so rooms feel luminous even in November rain."
+        },
+        {
+          "number": "02",
+          "title": "Build with materials that age without coatings",
+          "description": "Unfinished cedar, honed limestone, weathered bronze, and structural concrete eliminate synthetic maintenance cycles and soften gracefully over fifty years."
+        },
+        {
+          "number": "03",
+          "title": "Honor the builder's hand at 1:1 scale",
+          "description": "We sit with framers, stone masons, and millworkers early in design development so every shadow gap and timber mortise is practical to build cleanly."
+        }
+      ]
+    },
+    {
+      "id": "testimonials",
+      "type": "reviews",
+      "variant": "editorial-quote",
+      "surface": "muted",
+      "eyebrow": "Client & Curatorial Perspectives",
+      "heading": "In the words of those who inhabit our buildings.",
+      "items": [
+        {
+          "quote": "Claire and Kenji transformed a 1924 brick warehouse into the quietest gallery rooms in the Pacific Northwest. Artists routinely pause at the threshold just to study how northern daylight moves across the limestone floor.",
+          "author": "Dr. Naomi Lindqvist",
+          "role": "Chief Curator, Cascade Center for Contemporary Craft",
+          "location": "Portland, OR",
+          "rating": 5,
+          "service": "Cultural Adaptive Reuse"
+        },
+        {
+          "quote": "During schematic design they staked out the exact living-room sightlines in winter fog so we could feel the gorge wind before committing. Five years in, the house still feels like a calm instrument tuned to the hillside.",
+          "author": "Henrik & Elena Solberg",
+          "role": "Private Clients",
+          "location": "Hood River Gorge, OR",
+          "rating": 5,
+          "service": "Private Timber Residence"
+        }
+      ]
+    },
+    {
+      "id": "recognition",
+      "type": "logos",
+      "variant": "grid",
+      "surface": "default",
+      "eyebrow": "Monographs & Recognition",
+      "heading": "Selected press, juries, and sustainability citations.",
+      "items": [
+        {
+          "name": "AIA Northwest & Pacific",
+          "caption": "2025 Honor Award · Hood River Pavilion"
+        },
+        {
+          "name": "Domus Architecture",
+          "caption": "Featured Monograph · Autumn 2025"
+        },
+        {
+          "name": "GA Houses",
+          "caption": "Selected Residential Works · Vol. 189"
+        },
+        {
+          "name": "Living Building Challenge",
+          "caption": "Net-Positive Daylight & Water Citation"
+        }
+      ]
+    },
+    {
+      "id": "inquiry-banner",
+      "type": "cta-band",
+      "variant": "editorial-banner",
+      "surface": "default",
+      "eyebrow": "2026 – 2027 Commission Calendar",
+      "heading": "Considering a residence, pavilion, or cultural space?",
+      "body": "We open two residential and one institutional commission slots each autumn. Share your site location and aspirations to arrange an initial studio conversation.",
+      "primaryCta": {
+        "label": "Begin a commission inquiry",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call Portland studio · (503) 555-0192",
+        "href": "tel:+15035550192",
+        "style": "outline"
+      }
+    }
+  ]
+}

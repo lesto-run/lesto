@@ -5,6 +5,7 @@ import type {
   RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 
+import { siteCheck, type SiteCheckReport, type SiteFinding } from "./check";
 import type { CloudflareApi } from "./cloudflare";
 import {
   ADD_PASSKEY_GRANT_TTL_MS,
@@ -28,12 +29,15 @@ import {
   applyEdits,
   assertEditablePath,
   changedFiles,
+  pageKeyToPathname,
+  pageRouteOf,
   siteContent,
   type FileChange,
   type FileEdits,
   type Files,
 } from "./content";
 import { approveRefusal, undoTargetIndex } from "./guard";
+import { applyPatchOps, type PatchOp } from "./patch";
 import {
   authenticationOptions,
   consumeChallenge,
@@ -109,6 +113,13 @@ export interface PlanView {
   readonly timings: { readonly uploadMs: number; readonly publishMs: number | null };
   readonly nextStep: string;
   readonly publishError?: string;
+  readonly warnings?: readonly SiteFinding[];
+}
+
+export interface AffectedRouteLink {
+  readonly route: string;
+  readonly label: string;
+  readonly previewLink: string;
 }
 
 export interface FileEdit {
@@ -247,7 +258,12 @@ export class SiteControl {
     return `${this.origin}/review/${planId}`;
   }
 
-  private view(plan: Plan, state: State, publishError?: string): PlanView {
+  private view(
+    plan: Plan,
+    state: State,
+    publishError?: string,
+    warnings?: readonly SiteFinding[],
+  ): PlanView {
     return {
       planId: plan.id,
       kind: plan.kind,
@@ -261,6 +277,7 @@ export class SiteControl {
       timings: { uploadMs: plan.uploadMs, publishMs: plan.publishMs },
       nextStep: nextStepFor(plan, this.reviewUrl(plan.id)),
       ...(publishError === undefined ? {} : { publishError }),
+      ...(warnings === undefined || warnings.length === 0 ? {} : { warnings }),
     };
   }
 
@@ -572,6 +589,10 @@ export class SiteControl {
     return this.unlocked(async () => generation === (await this.store.load()).passkeyResets.length);
   }
 
+  currentGeneration(): Promise<number> {
+    return this.unlocked(async () => (await this.store.load()).passkeyResets.length);
+  }
+
   // Publishing: an approved plan is "publishing" until Cloudflare shows it at 100% and a release is recorded.
 
   private async completePublish(state: State): Promise<void> {
@@ -707,6 +728,7 @@ export class SiteControl {
       files: Files;
       baseRelease: number;
       restoresRelease: number | null;
+      warnings?: readonly SiteFinding[];
     },
   ): Promise<PlanView> {
     const id = randomToken(PLAN_ID_BYTES, "hex");
@@ -749,7 +771,7 @@ export class SiteControl {
     };
     state.plans[id] = plan;
     await this.store.save(state);
-    return this.view(plan, state);
+    return this.view(plan, state, undefined, input.warnings);
   }
 
   // MCP tools.
@@ -768,7 +790,40 @@ export class SiteControl {
     });
   }
 
-  changePlan(input: { changes: readonly string[]; files?: FileEdits }): Promise<PlanView> {
+  currentRelease(): Promise<{
+    readonly releaseIndex: number;
+    readonly files: Files;
+    readonly pendingPlanId: string | null;
+    readonly productionUrl: string | null;
+  }> {
+    return this.unlocked(async () => {
+      const state = await this.store.load();
+      const releaseIndex = this.requireReady(state);
+      const files = await this.store.releaseFiles(releaseIndex);
+      const pending = pendingPlan(state);
+      return {
+        releaseIndex,
+        files,
+        pendingPlanId: pending?.id ?? null,
+        productionUrl: state.productionUrl,
+      };
+    });
+  }
+
+  checkSite(): Promise<SiteCheckReport> {
+    return this.unlocked(async () => {
+      const state = await this.store.load();
+      const index = this.requireReady(state);
+      const files = await this.store.releaseFiles(index);
+      return siteCheck(files);
+    });
+  }
+
+  changePlan(input: {
+    changes: readonly string[];
+    files?: FileEdits;
+    ops?: readonly PatchOp[];
+  }): Promise<PlanView> {
     return this.serialized(async () => {
       const state = await this.store.load();
       const index = this.requireReady(state);
@@ -777,10 +832,18 @@ export class SiteControl {
       if (input.changes.length === 0)
         throw new Refusal("BAD_REQUEST", "List at least one change in plain words.");
       const current = await this.store.releaseFiles(index);
-      const next = applyEdits(current, input.files ?? {});
+      const patched =
+        input.ops !== undefined && input.ops.length > 0
+          ? applyPatchOps(current, input.ops)
+          : current;
+      const next = applyEdits(patched, input.files ?? {});
       if (changedFiles(current, next).length === 0)
         throw new Refusal("NO_CHANGES", "The files match the live site already.");
       siteContent(next);
+      const report = siteCheck(next);
+      const warnings = report.findings.filter(
+        (finding) => finding.severity === "warning" || finding.severity === "error",
+      );
       const base = await this.requireLiveIsRelease(state, index);
       return this.uploadPlan(state, {
         kind: "change",
@@ -788,6 +851,7 @@ export class SiteControl {
         files: next,
         baseRelease: base,
         restoresRelease: null,
+        warnings,
       });
     });
   }
@@ -858,20 +922,69 @@ export class SiteControl {
     });
   }
 
+  // Studio passkey sign-in: pinned owner passkey with userVerification required.
+
+  studioAuthOptions(): Promise<{ options: PublicKeyCredentialRequestOptionsJSON }> {
+    return this.serialized(async () => {
+      const state = await this.store.load();
+      const context = this.context();
+      const options = await authenticationOptions(state, context);
+      storeChallenge(state, context, options.challenge, "studio-signin", {});
+      await this.store.save(state);
+      return { options };
+    });
+  }
+
+  studioAuthVerify(response: unknown): Promise<{ credentialId: string; generation: number }> {
+    return this.serialized(async () => {
+      if (!isApprovalResponse(response))
+        throw new Refusal("BAD_REQUEST", "The passkey answer is missing.");
+      const state = await this.store.load();
+      const context = this.context();
+      let stored: ReturnType<typeof consumeChallenge>;
+      try {
+        stored = consumeChallenge(
+          state,
+          context,
+          response.response.clientDataJSON,
+          "studio-signin",
+        );
+      } finally {
+        await this.store.save(state);
+      }
+      const credential = await verifyPinnedAssertion(
+        state,
+        context,
+        response as AuthenticationResponseJSON,
+        stored,
+      );
+      await this.store.save(state);
+      return { credentialId: credential.id, generation: state.passkeyResets.length };
+    });
+  }
+
   // Review page.
 
-  review(planId: string): Promise<{ view: PlanView; edits: FileEdit[]; previewLink: string }> {
+  review(planId: string): Promise<{
+    view: PlanView;
+    edits: FileEdit[];
+    previewLink: string;
+    affectedRoutes: AffectedRouteLink[];
+    beforeFiles: Files;
+    afterFiles: Files;
+    checkReport: SiteCheckReport;
+  }> {
     return this.unlocked(async () => {
       const state = await this.store.load();
       const plan = state.plans[planId];
       if (plan === undefined) throw new Refusal("PLAN_NOT_FOUND", "No such plan.");
-      const before = await this.store.releaseFiles(plan.baseRelease);
-      const after = await this.store.planFiles(plan.id);
+      const beforeFiles = await this.store.releaseFiles(plan.baseRelease);
+      const afterFiles = await this.store.planFiles(plan.id);
       const edits = plan.files.map((file) => ({
         path: file.path,
         change: file.change,
-        before: before[file.path] ?? null,
-        after: after[file.path] ?? null,
+        before: beforeFiles[file.path] ?? null,
+        after: afterFiles[file.path] ?? null,
       }));
       const previewLink = signedPreviewLink(
         plan.previewUrl,
@@ -879,7 +992,55 @@ export class SiteControl {
         plan.versionId,
         this.now(),
       );
-      return { view: this.view(plan, state), edits, previewLink };
+
+      const routeSet = new Set<string>();
+      for (const file of plan.files) {
+        const pageRoute = pageRouteOf(file.path);
+        if (pageRoute !== null && file.change !== "deleted") {
+          routeSet.add(pageKeyToPathname(pageRoute));
+          continue;
+        }
+        if (
+          file.path.startsWith("content/posts/") &&
+          file.path.endsWith(".md") &&
+          file.change !== "deleted"
+        ) {
+          const slug = file.path.slice("content/posts/".length, -".md".length);
+          routeSet.add(`/posts/${slug}`);
+          continue;
+        }
+        routeSet.add("/");
+      }
+      if (routeSet.size === 0) routeSet.add("/");
+
+      const affectedRoutes: AffectedRouteLink[] = [...routeSet].toSorted().map((route) => {
+        const target = new URL(route, plan.previewUrl);
+        return {
+          route,
+          label: route === "/" ? "Home (/)" : route,
+          previewLink: signedPreviewLink(
+            target.toString(),
+            this.previewSecret,
+            plan.versionId,
+            this.now(),
+          ),
+        };
+      });
+
+      const checkReport = siteCheck(afterFiles);
+      const warnings = checkReport.findings.filter(
+        (f) => f.severity === "warning" || f.severity === "error",
+      );
+
+      return {
+        view: this.view(plan, state, undefined, warnings),
+        edits,
+        previewLink,
+        affectedRoutes,
+        beforeFiles,
+        afterFiles,
+        checkReport,
+      };
     });
   }
 

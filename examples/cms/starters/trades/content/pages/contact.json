@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "title": "Contact Alder & Pine Electric — Marysville Dispatch & Estimates",
+  "description": "Call (360) 555-0148 or request a written electrical estimate in Marysville, Everett, Lake Stevens, and Snohomish County. Same-week scheduling available.",
+  "sections": [
+    {
+      "id": "contact-form",
+      "type": "contact",
+      "variant": "split-form-map",
+      "surface": "default",
+      "eyebrow": "Marysville Dispatch & Estimating",
+      "heading": "Request a written estimate or schedule a service visit.",
+      "lead": "Tell us what you are building or upgrading. Our Marysville office responds to residential inquiries within one business day and acknowledges commercial bid invitations the same afternoon.",
+      "showHours": true,
+      "showServiceAreas": true,
+      "showMap": true,
+      "mapAddressLabel": "Alder & Pine Electric — 412 Cedar Ave, Marysville, WA 98270",
+      "serviceOptions": [
+        "200A / 400A Residential Panel Upgrade",
+        "Level 2 EV Charger & Load Management",
+        "Standby Generator / Transfer Switch",
+        "Troubleshooting & Rewiring",
+        "Commercial Tenant Improvement / Switchgear",
+        "Multi-Family Ground-Up / Meter Bank"
+      ],
+      "submitLabel": "Send estimate request",
+      "privacyNote": "Your details go straight to our Marysville dispatch coordinator—never shared with lead brokers or third parties."
+    },
+    {
+      "id": "contact-faq",
+      "type": "faq",
+      "variant": "accordion",
+      "surface": "muted",
+      "eyebrow": "Before We Visit",
+      "heading": "What to expect after you submit your request.",
+      "items": [
+        {
+          "question": "How quickly can a licensed electrician come out for a quote?",
+          "answer": "For panel upgrades, EV chargers, and generator transfers, we typically offer an on-site estimate window within 2 to 4 business days—or a fast preliminary range if you can share clear photos of your existing main panel."
+        },
+        {
+          "question": "Do you charge for project estimates?",
+          "answer": "Written estimates for planned upgrades, EV chargers, commercial TIs, and multi-family bid sets are complimentary. Active fault-finding and circuit troubleshooting visits carry a $225 diagnostic fee that is credited toward the approved repair."
+        },
+        {
+          "question": "Where should general contractors send architectural and MEP plan sets?",
+          "answer": "Submit the form above with your bid due date, or email a link to your PDF/CAD set directly to dispatch@alderpine-electric.example with the project address in the subject line."
+        }
+      ]
+    }
+  ]
+}

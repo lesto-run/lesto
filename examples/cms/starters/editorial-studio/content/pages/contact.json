@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "title": "Commission Inquiries & Studio Contact — Atelier Marceau",
+  "description": "Contact Atelier Marceau in Portland's Pearl District to discuss a private residence, cultural commission, spatial interior, or site feasibility study.",
+  "sections": [
+    {
+      "id": "studio-contact",
+      "type": "contact",
+      "variant": "split-form-map",
+      "surface": "default",
+      "eyebrow": "Portland & Kyoto Studios",
+      "heading": "Begin a conversation with our principals.",
+      "lead": "Tell us about your site, timeline, and architectural ambitions. We review every inquiry personally and respond within three business days.",
+      "showHours": true,
+      "showServiceAreas": true,
+      "showMap": true,
+      "mapAddressLabel": "Atelier Marceau — 88 NW Flanders St, Suite 300, Portland, OR 97209",
+      "serviceOptions": [
+        "Private Residence / Ground-Up Pavilion",
+        "Cultural Space, Gallery or Adaptive Reuse",
+        "Spatial Interior & Custom Millwork",
+        "Site Feasibility & Daylight Study",
+        "Press, Monograph or Exhibition Inquiry"
+      ],
+      "submitLabel": "Send studio inquiry",
+      "privacyNote": "All project inquiries are held in strict studio confidence and used solely to respond to your architectural brief."
+    }
+  ]
+}

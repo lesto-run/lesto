@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "header": [
+    {
+      "label": "Home",
+      "href": "/"
+    },
+    {
+      "label": "Services",
+      "href": "/services",
+      "children": [
+        {
+          "label": "Multi-Family",
+          "href": "/services/multi-family",
+          "description": "Meter banks, unit rough-ins, and EV-ready parking structures."
+        },
+        {
+          "label": "Commercial",
+          "href": "/services/commercial",
+          "description": "Tenant improvements, three-phase gear, and energy-code lighting."
+        },
+        {
+          "label": "Residential",
+          "href": "/services/residential",
+          "description": "200A panels, EV chargers, standby generators, and rewiring."
+        }
+      ]
+    },
+    {
+      "label": "About",
+      "href": "/about"
+    },
+    {
+      "label": "Contact",
+      "href": "/contact"
+    }
+  ],
+  "headerCta": {
+    "label": "Call (360) 555-0148",
+    "href": "tel:+13605550148",
+    "style": "phone"
+  },
+  "footerColumns": [
+    {
+      "heading": "Electrical Divisions",
+      "links": [
+        {
+          "label": "All Electrical Services",
+          "href": "/services"
+        },
+        {
+          "label": "Multi-Family Construction",
+          "href": "/services/multi-family"
+        },
+        {
+          "label": "Commercial Buildouts",
+          "href": "/services/commercial"
+        },
+        {
+          "label": "Residential Panels & EV",
+          "href": "/services/residential"
+        }
+      ]
+    },
+    {
+      "heading": "Company",
+      "links": [
+        {
+          "label": "Our Family Story",
+          "href": "/about"
+        },
+        {
+          "label": "Request an Estimate",
+          "href": "/contact"
+        },
+        {
+          "label": "Call Dispatch · (360) 555-0148",
+          "href": "tel:+13605550148"
+        }
+      ]
+    },
+    {
+      "heading": "Field Guides",
+      "links": [
+        {
+          "label": "200A Panel Upgrade Checklist",
+          "href": "/posts/panel-upgrade-checklist"
+        },
+        {
+          "label": "EV Charger Load Calculations",
+          "href": "/posts/ev-charger-load-calc"
+        }
+      ]
+    }
+  ],
+  "legalLinks": [
+    {
+      "label": "Privacy Policy",
+      "href": "/privacy"
+    },
+    {
+      "label": "Terms of Service",
+      "href": "/terms"
+    }
+  ]
+}

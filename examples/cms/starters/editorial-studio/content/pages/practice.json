@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "title": "Practice & Ethos — Atelier Marceau Architecture",
+  "description": "Inside Atelier Marceau's bilingual Portland and Kyoto architecture studios: material research, passive daylighting, and our collaborative commission process.",
+  "ogImage": "/assets/material-study.webp",
+  "sections": [
+    {
+      "id": "practice-hero",
+      "type": "hero",
+      "variant": "editorial",
+      "surface": "default",
+      "eyebrow": "The Practice",
+      "headline": "Two Pacific Rim studios bound by timber craft and measured light.",
+      "subheadline": "Founded in 2014 by Claire Marceau, AIA and Kenji Takahashi, Atelier Marceau operates as one twelve-person practice spanning Portland's Pearl District and Nakagyo Ward in Kyoto.",
+      "primaryCta": {
+        "label": "Schedule a studio conversation",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "View selected commissions",
+        "href": "/commissions",
+        "style": "outline"
+      },
+      "media": {
+        "image": "/assets/material-study.webp",
+        "alt": "Studio table laid out with hand-planed cedar joinery mockups, Jura limestone blocks, and brass hardware drawings in natural daylight",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "practice-ethos",
+      "type": "intro",
+      "variant": "split",
+      "surface": "muted",
+      "eyebrow": "How We Work",
+      "heading": "Models before renderings; site walks before floor plans.",
+      "body": "We build basswood and plaster study models for every project so clients experience shadow depth and spatial sequence in real daylight rather than glossy digital approximations. Both founding principals remain hands-on through schematic design, permit review, and bi-weekly construction walks.",
+      "highlights": [
+        "1:50 physical daylighting models tested outdoors in seasonal sun",
+        "Early contractor budgeting at the close of schematic design",
+        "Integrated landscape and interior architecture under one drawing set"
+      ],
+      "media": {
+        "image": "/assets/courtyard-gallery.webp",
+        "alt": "Minimalist concrete and timber gallery opening onto a rain-fed moss courtyard in soft overcast light",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "material-philosophy",
+      "type": "values",
+      "variant": "numbered",
+      "surface": "default",
+      "eyebrow": "Material Philosophy",
+      "heading": "Quiet tectonics grounded in local forests, quarries, and craft guilds.",
+      "items": [
+        {
+          "number": "01",
+          "title": "Regional forestry & kiln-dried timber",
+          "description": "We specify FSC-certified Pacific Northwest Douglas fir, western red cedar, and Japanese hinoki milled within 150 miles of each building site whenever possible."
+        },
+        {
+          "number": "02",
+          "title": "Breathable mineral envelopes",
+          "description": "Slaked-lime plasters, wood-fiber insulation, and continuous rain-screen cavities regulate indoor humidity naturally across wet coastal winters."
+        },
+        {
+          "number": "03",
+          "title": "Low-embodied-carbon longevity",
+          "description": "The greenest building is one that remains structurally sound and emotionally cherished for a century without gut renovations."
+        }
+      ]
+    },
+    {
+      "id": "practice-faq",
+      "type": "faq",
+      "variant": "two-column",
+      "surface": "muted",
+      "eyebrow": "Commission Process",
+      "heading": "Practical questions on timelines, budgets, and geographic reach.",
+      "items": [
+        {
+          "question": "When is the ideal moment to contact Atelier Marceau?",
+          "answer": "Ideally before purchasing land or immediately after acquiring a site. Our six-week Site Feasibility & Daylight Study evaluates slope, solar orientation, tree canopy, and local zoning before you commit to full architectural design."
+        },
+        {
+          "question": "What construction budgets and project sizes do you typically take on?",
+          "answer": "Ground-up private residences typically range from 2,200 to 5,500 square feet with construction budgets starting around $1.8M. Focused spatial interiors and adaptive-reuse cultural projects are scoped individually."
+        },
+        {
+          "question": "Do you work outside Oregon and Kyoto?",
+          "answer": "Yes. We hold active architectural licensure across Oregon, Washington, and California, and partner with local architects of record for selected commissions in British Columbia and Japan."
+        },
+        {
+          "question": "How are architectural fees structured?",
+          "answer": "Feasibility studies are fixed-fee. Full architectural and interior services are structured either as a fixed phased fee or a transparent percentage of construction cost, with clear deliverables at Schematic Design, Design Development, Permitting, and Construction Administration."
+        }
+      ]
+    },
+    {
+      "id": "practice-cta",
+      "type": "cta-band",
+      "variant": "editorial-banner",
+      "surface": "default",
+      "eyebrow": "Studio Conversations",
+      "heading": "Tell us about your site, collection, or institution.",
+      "body": "Every commission begins with an unhurried forty-five-minute conversation in our Flanders Street studio or over video.",
+      "primaryCta": {
+        "label": "Inquire about a commission",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Read On Light & Limestone",
+        "href": "/posts/light-and-limestone",
+        "style": "outline"
+      }
+    }
+  ]
+}

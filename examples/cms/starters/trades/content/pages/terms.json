@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "title": "Terms of Service — Alder & Pine Electric LLC",
+  "description": "Standard service terms, estimate validity, Washington L&I permitting, and five-year workmanship warranty terms for Alder & Pine Electric LLC.",
+  "sections": [
+    {
+      "id": "terms-of-service",
+      "type": "prose",
+      "variant": "legal",
+      "surface": "default",
+      "eyebrow": "Service Terms",
+      "heading": "Terms of Service",
+      "subtitle": "Estimates, permitting, scheduling, and workmanship warranty terms for electrical contracting performed by Alder & Pine Electric LLC.",
+      "updatedAt": "2026-01-15",
+      "markdown": "### Licensing & Permitting\n\nAlder & Pine Electric LLC operates under Washington State Department of Labor & Industries electrical contractor license `ALDERPE842KL`. All regulated installations are permitted and inspected in accordance with the current National Electrical Code (NEC) and Washington Administrative Code (WAC 296-46B).\n\n### Written Estimates & Scope Changes\n\nPublished pricing ranges on this site are provided for general planning. Final pricing is confirmed in a written, itemized proposal valid for 30 calendar days from issue. Any concealed conditions discovered during installation—such as damaged utility mast conductors or ungrounded legacy splices—are reviewed with the property owner for written approval before additional work proceeds.\n\n### Five-Year Workmanship Warranty\n\nWe warrant our installation workmanship against defects in labor for five (5) years from the date of final L&I inspection sign-off. Manufacturer warranties apply separately to load centers, breakers, transfer switches, and EV charging equipment.\n\n### Contact\n\nQuestions regarding written proposals or warranty coverage may be directed to Alder & Pine Electric LLC at 412 Cedar Ave, Marysville, WA 98270, by email at `dispatch@alderpine-electric.example`, or by phone at `(360) 555-0148`."
+    }
+  ]
+}

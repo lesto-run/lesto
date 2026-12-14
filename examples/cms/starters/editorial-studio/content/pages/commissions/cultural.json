@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "title": "Cultural Spaces & Craft Archives — Atelier Marceau",
+  "description": "Cultural architecture, adaptive-reuse museum galleries, and craft archives by Atelier Marceau in Portland, Oregon and Kyoto, Japan.",
+  "ogImage": "/assets/courtyard-gallery.webp",
+  "sections": [
+    {
+      "id": "cult-comm-hero",
+      "type": "hero",
+      "variant": "split",
+      "surface": "default",
+      "eyebrow": "Typology · Cultural Spaces",
+      "headline": "Civic rooms shaped for slow looking, conservation, and stillness.",
+      "subheadline": "From adaptive reuse of century-old Portland timber warehouses to quiet archival sanctuaries in Kyoto, our cultural work puts artworks, acoustics, and indirect daylight at the center.",
+      "primaryCta": {
+        "label": "Discuss an institutional brief",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Explore private residences",
+        "href": "/commissions/residences",
+        "style": "outline"
+      },
+      "media": {
+        "image": "/assets/courtyard-gallery.webp",
+        "alt": "Daylit cultural gallery corridor with board-formed concrete walls, vertical Douglas fir louvers, and quiet views into a rain-fed stone courtyard",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "cultural-study",
+      "type": "prose",
+      "variant": "case-study",
+      "surface": "muted",
+      "eyebrow": "Institutional Case Study",
+      "heading": "Cascade Center for Contemporary Craft — 14,200 sq ft Adaptive Reuse",
+      "subtitle": "Carving an interior rain courtyard and UV-filtered north-light galleries inside a 1924 unreinforced masonry warehouse in Portland.",
+      "updatedAt": "2026-01-19",
+      "markdown": "### Curatorial Program\n\nThe Cascade Center needed three distinct exhibition halls—ceramics, textiles, and sculptural woodwork—alongside a public reading room and climate-stabilized study archive, all within a windowless mid-block warehouse footprint.\n\n### Architectural Intervention\n\n- **Carved Rain Courtyard:** Removing two central structural bays introduced a contemplative open-air moss and basalt garden, bringing filtered perimeter daylight and natural seasonal orientation into the heart of the floorplate.\n- **Baffled Sawtooth Lanterns:** Above the primary ceramics hall, calibrated acoustic plaster baffles filter north sky light to a consistent `150 lux` with zero direct beam strike on sensitive textiles.\n- **Seismic & Material Restraint:** New seismic shear walls were cast in board-formed concrete matching the grain of existing heavy-timber columns, leaving ninety percent of original old-growth joists exposed.\n- **Reading Room Joinery:** Hand-planed Port Orford cedar tables and custom linen-lined archival vitrines invite unhurried scholarship.\n\n### Impact\n\nOpened in autumn 2024 to 42,000 first-year visitors, earning a Living Building Challenge Daylight & Water Citation for rainwater cistern recovery."
+    },
+    {
+      "id": "cult-comm-cta",
+      "type": "cta-band",
+      "variant": "editorial-banner",
+      "surface": "default",
+      "eyebrow": "Cultural & Civic Commissions",
+      "heading": "Envisioning a museum, archive, or adaptive-reuse cultural room?",
+      "body": "We collaborate with curators, boards, and preservation engineers from initial capital-campaign visioning through exhibition opening.",
+      "primaryCta": {
+        "label": "Arrange a curatorial briefing",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call studio · (503) 555-0192",
+        "href": "tel:+15035550192",
+        "style": "outline"
+      }
+    }
+  ]
+}

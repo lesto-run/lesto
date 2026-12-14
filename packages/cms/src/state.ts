@@ -56,7 +56,8 @@ export type ChallengePurpose =
   | "setup-register"
   | "add-passkey-assert"
   | "add-passkey-register"
-  | "oauth-consent";
+  | "oauth-consent"
+  | "studio-signin";
 
 export interface StoredChallenge {
   readonly challenge: string;

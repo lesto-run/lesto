@@ -4,16 +4,18 @@ import {
   type AuthRequest,
   type OAuthHelpers,
 } from "@cloudflare/workers-oauth-provider";
+import type { CloudflareEmailBinding } from "@lesto/mail";
 
-import { createSite, type Site } from "./site/render";
 import { cloudflareApi } from "./cloudflare";
-import { OAUTH_USER_ID } from "./config";
-import type { FileEdits } from "./content";
+import { CONTROL_PATH_PREFIXES, OAUTH_USER_ID } from "./config";
+import { siteContent, type FileEdits, type Files } from "./content";
 import { SiteControl } from "./core";
-import { isPreviewHost } from "./site/preview-gate";
 import { D1Site, readSettings, replaceSetting, type Settings } from "./d1";
+import { serveFontRequest } from "./design";
 import { gateRefusal, gateRequestOf, MCP_PATH } from "./gate";
+import { LeadService } from "./leads";
 import { handleMcp } from "./mcp";
+import { MediaService, type ImagesBinding, type MediaBucket } from "./media";
 import {
   addPasskeyPage,
   consentPage,
@@ -23,6 +25,9 @@ import {
   setupPage,
 } from "./pages";
 import { Refusal } from "./refusal";
+import { isPreviewHost, previewGate } from "./site/preview-gate";
+import { createSite, type Site } from "./site/render";
+import { renderStudioAppPage, renderStudioLoginPage, StudioService } from "./studio";
 
 /** What a CMS Worker was deployed with: its site content and a copy of its own built modules. */
 export interface CmsBundle {
@@ -39,6 +44,11 @@ export interface CmsEnv {
   readonly CF_ACCOUNT_ID: string;
   readonly SITE_WORKER_NAME: string;
   readonly SITE_SUBDOMAIN: string;
+  readonly MEDIA_BUCKET?: MediaBucket;
+  readonly IMAGES?: ImagesBinding;
+  readonly EMAIL?: CloudflareEmailBinding;
+  readonly LEAD_FROM_EMAIL?: string;
+  readonly LEAD_TO_EMAIL?: string;
 }
 
 const AUTHORIZE_PATH = "/authorize";
@@ -47,23 +57,12 @@ const REVOKE_APPS_PATH = "/admin/apps/revoke";
 const RECOVER_PATH = "/recover";
 const RECOVER_API_PATH = "/api/recover";
 const OAUTH_SCOPE = "site";
-const MAX_BODY_BYTES = 1_000_000;
+const MAX_BODY_BYTES = 2_000_000;
 const PLAN_ID = "([0-9a-f]{32})";
+const UPLOAD_TOKEN = "([A-Za-z0-9_-]{20,128})";
 const CONSENT_HANDLE = "([A-Za-z0-9_-]{43})";
 const CONSENT_VERIFY = new RegExp(`^/api/oauth/${CONSENT_HANDLE}/verify$`);
-// Paths the control plane owns on the site origin; every other path, and every other host, is the site.
-const CONTROL_PATH_PREFIXES = [
-  MCP_PATH,
-  AUTHORIZE_PATH,
-  "/oauth/",
-  "/.well-known/oauth-",
-  "/admin/",
-  "/api/",
-  "/review/",
-  "/setup",
-  "/passkeys/",
-  RECOVER_PATH,
-];
+
 const PAGE_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "no-store",
@@ -72,10 +71,20 @@ const PAGE_HEADERS = {
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 
+const STUDIO_AND_REVIEW_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "cache-control": "no-store",
+  "x-robots-tag": "noindex",
+  "content-security-policy":
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self' https:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+};
+
 const STATUS_FOR: Partial<Record<Refusal["code"], number>> = {
   PLAN_NOT_FOUND: 404,
   CONSENT_UNKNOWN: 400,
   BAD_REQUEST: 400,
+  BAD_CONTENT: 400,
+  FILE_TOO_LARGE: 413,
   NOT_SET_UP: 409,
   PLAN_PENDING: 409,
   BUSY: 503,
@@ -92,13 +101,14 @@ function configuration(): { readonly bundle: CmsBundle; readonly site: Site } {
   return configured;
 }
 
-function json(status: number, body: unknown): Response {
+function json(status: number, body: unknown, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json",
       "cache-control": "no-store",
       "x-robots-tag": "noindex",
+      ...extraHeaders,
     },
   });
 }
@@ -136,6 +146,32 @@ function workersDevHost(env: CmsEnv): string {
   return `${env.SITE_WORKER_NAME}.${env.SITE_SUBDOMAIN}.workers.dev`;
 }
 
+function mediaFor(env: CmsEnv): MediaService {
+  return new MediaService({
+    db: env.DB,
+    origin: env.SITE_ORIGIN,
+    ...(env.MEDIA_BUCKET === undefined ? {} : { bucket: env.MEDIA_BUCKET }),
+    ...(env.IMAGES === undefined ? {} : { images: env.IMAGES }),
+  });
+}
+
+function leadsFor(env: CmsEnv, settings: Settings): LeadService {
+  const site = configuration().site;
+  const ownerEmail = env.LEAD_TO_EMAIL ?? site.content.business?.email;
+  return new LeadService({
+    db: env.DB,
+    secret: settings.PREVIEW_SECRET ?? "local-lead-secret",
+    siteName: site.content.site.name ?? "Owner site",
+    ...(ownerEmail === undefined ? {} : { ownerEmail }),
+    ...(env.LEAD_FROM_EMAIL === undefined ? {} : { fromEmail: env.LEAD_FROM_EMAIL }),
+    ...(env.EMAIL === undefined ? {} : { emailBinding: env.EMAIL }),
+  });
+}
+
+function studioFor(env: CmsEnv): StudioService {
+  return new StudioService({ db: env.DB });
+}
+
 function controlFor(env: CmsEnv, settings: Settings): SiteControl {
   if (!settings.PREVIEW_SECRET)
     throw new Error("PREVIEW_SECRET is not set: run bun run secret -- PREVIEW_SECRET");
@@ -166,11 +202,52 @@ function controlFor(env: CmsEnv, settings: Settings): SiteControl {
   });
 }
 
+async function requireStudioSession(
+  request: Request,
+  env: CmsEnv,
+  control: SiteControl,
+): Promise<void> {
+  const studio = studioFor(env);
+  const token = studio.readSessionCookie(request);
+  const generation = await control.currentGeneration();
+  const session = await studio.validateSession(token, generation);
+  if (session === null) {
+    throw new Refusal("PINNED_ASSERTION_REQUIRED", "Sign in to Studio with your passkey first.");
+  }
+}
+
+async function renderFilesPreview(
+  files: Files,
+  subpath: string,
+  origin: string,
+  env: CmsEnv,
+  mediaBasePath = "/api/studio/media",
+): Promise<Response> {
+  const compiled = siteContent(files);
+  const previewSite = createSite(JSON.stringify(compiled));
+  const targetPath = subpath.startsWith("/") ? subpath : `/${subpath}`;
+  const mediaMeta = await mediaFor(env).getMediaMap();
+  return previewSite.fetch(
+    new Request(`${origin}${targetPath}`),
+    {
+      SITE_HOST: new URL(origin).host,
+      PREVIEW_SECRET: "",
+      CF_VERSION_METADATA: { id: "studio-preview" },
+    },
+    {
+      mediaMeta,
+      mediaBasePath,
+      allowFrameAncestorSelf: true,
+    },
+  );
+}
+
 type Handler = (
   request: Request,
   control: SiteControl,
   match: RegExpMatchArray,
   settings: Settings,
+  env: CmsEnv,
 ) => Promise<Response>;
 
 const ROUTES: readonly { method: string; pattern: RegExp; handler: Handler }[] = [
@@ -207,15 +284,59 @@ const ROUTES: readonly { method: string; pattern: RegExp; handler: Handler }[] =
   {
     method: "POST",
     pattern: new RegExp(`^${PASSKEY_RESET_PATH}$`),
-    handler: async (_request, control, _match, settings) =>
-      json(200, await control.resetPasskeys(Date.parse(settings.PASSKEY_RESET_UNTIL ?? ""))),
+    handler: async (_request, control, _match, settings, env) => {
+      const result = await control.resetPasskeys(Date.parse(settings.PASSKEY_RESET_UNTIL ?? ""));
+      await studioFor(env).revokeAllSessions();
+      return json(200, result);
+    },
   },
   {
     method: "GET",
     pattern: new RegExp(`^/review/${PLAN_ID}$`),
     handler: async (_request, control, match) => {
-      const { view, edits, previewLink } = await control.review(match[1] ?? "");
-      return new Response(reviewPage(view, edits, previewLink), { headers: PAGE_HEADERS });
+      const planId = match[1] ?? "";
+      const { view, edits, previewLink, affectedRoutes, beforeFiles, afterFiles, checkReport } =
+        await control.review(planId);
+      return new Response(
+        reviewPage(view, edits, previewLink, {
+          affectedRoutes,
+          beforeFiles,
+          afterFiles,
+          checkReport,
+          embeddedPreviewBase: `/api/plans/${planId}/preview`,
+          embeddedBeforeBase: `/api/plans/${planId}/before`,
+        }),
+        { headers: STUDIO_AND_REVIEW_HEADERS },
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: new RegExp(`^/api/plans/${PLAN_ID}/(preview|before)(/.*)?$`),
+    handler: async (_request, control, match, _settings, env) => {
+      const planId = match[1] ?? "";
+      const side = match[2] ?? "preview";
+      const subpath = match[3] ?? "/";
+      const { beforeFiles, afterFiles } = await control.review(planId);
+      const files = side === "before" ? beforeFiles : afterFiles;
+      return renderFilesPreview(files, subpath, env.SITE_ORIGIN, env, `/api/plans/${planId}/media`);
+    },
+  },
+  {
+    method: "GET",
+    pattern: new RegExp(`^/api/plans/${PLAN_ID}/media/(.+)$`),
+    handler: async (request, control, match, _settings, env) => {
+      const planId = match[1] ?? "";
+      const { beforeFiles, afterFiles } = await control.review(planId);
+      const allowed = new Set<string>([
+        ...(siteContent(beforeFiles).referencedMedia ?? []),
+        ...(siteContent(afterFiles).referencedMedia ?? []),
+      ]);
+      const rewritten = new Request(`${env.SITE_ORIGIN}/media/${match[2] ?? ""}`, {
+        method: request.method,
+        headers: request.headers,
+      });
+      return mediaFor(env).serveMedia(rewritten, allowed);
     },
   },
   {
@@ -251,6 +372,220 @@ const ROUTES: readonly { method: string; pattern: RegExp; handler: Handler }[] =
         ),
       ),
   },
+  // --- Studio visual canvas & passkey session ---
+  {
+    method: "GET",
+    pattern: /^\/studio\/?$/,
+    handler: async (request, control, _match, _settings, env) => {
+      const studio = studioFor(env);
+      const token = studio.readSessionCookie(request);
+      const generation = await control.currentGeneration();
+      const session = await studio.validateSession(token, generation);
+      const siteName = configuration().site.content.site.name ?? "Lesto Site";
+      const url = new URL(request.url);
+      if (session === null) {
+        return new Response(
+          renderStudioLoginPage({ siteName, returnTo: url.pathname + url.search }),
+          { headers: STUDIO_AND_REVIEW_HEADERS },
+        );
+      }
+      const planId = url.searchParams.get("planId") ?? undefined;
+      return new Response(
+        renderStudioAppPage({
+          siteName,
+          productionUrl: env.SITE_ORIGIN,
+          ...(planId === undefined ? {} : { planId }),
+        }),
+        { headers: STUDIO_AND_REVIEW_HEADERS },
+      );
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/studio\/auth\/options$/,
+    handler: async (_request, control) => json(200, await control.studioAuthOptions()),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/studio\/auth\/verify$/,
+    handler: async (request, control, _match, _settings, env) => {
+      const verified = await control.studioAuthVerify((await readJson(request)).response);
+      const studio = studioFor(env);
+      const created = await studio.createSession(verified.credentialId, verified.generation);
+      const secure = env.SITE_ORIGIN.startsWith("https://");
+      return json(
+        200,
+        { signedIn: true, expiresAt: new Date(created.expiresAt).toISOString() },
+        { "set-cookie": studio.sessionCookieHeader(created.token, { secure }) },
+      );
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/studio\/state$/,
+    handler: async (request, control, _match, _settings, env) => {
+      await requireStudioSession(request, env, control);
+      const studio = studioFor(env);
+      const current = await control.currentRelease();
+      const url = new URL(request.url);
+      const planId = url.searchParams.get("planId");
+
+      let draftFiles: Record<string, string> = { ...current.files };
+      if (planId !== null && planId !== "") {
+        const reviewed = await control.review(planId);
+        draftFiles = { ...reviewed.afterFiles };
+        await studio.saveDraft({ baseRelease: current.releaseIndex, files: draftFiles });
+      } else {
+        const existing = await studio.getDraft();
+        if (existing !== null && existing.baseRelease === current.releaseIndex) {
+          draftFiles = { ...existing.files };
+        }
+      }
+
+      const inspection = studio.inspectDraft(draftFiles, current.files);
+      const media = await mediaFor(env).listMedia();
+      return json(200, {
+        baseRelease: current.releaseIndex,
+        liveFiles: current.files,
+        draftFiles,
+        inspection,
+        media,
+      });
+    },
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/studio\/draft$/,
+    handler: async (request, control, _match, _settings, env) => {
+      await requireStudioSession(request, env, control);
+      const body = await readJson(request);
+      const rawFiles = body.files;
+      if (typeof rawFiles !== "object" || rawFiles === null || Array.isArray(rawFiles)) {
+        throw new Refusal("BAD_REQUEST", "Draft files map is required.");
+      }
+      const files: Record<string, string> = {};
+      for (const [k, v] of Object.entries(rawFiles as Record<string, unknown>)) {
+        if (typeof v === "string") files[k] = v;
+      }
+      const current = await control.currentRelease();
+      const studio = studioFor(env);
+      const draft = await studio.saveDraft({ baseRelease: current.releaseIndex, files });
+      const inspection = studio.inspectDraft(files, current.files);
+      return json(200, { draft, inspection });
+    },
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/studio\/draft$/,
+    handler: async (request, control, _match, _settings, env) => {
+      await requireStudioSession(request, env, control);
+      await studioFor(env).clearDraft();
+      return json(200, { cleared: true });
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/studio\/stage$/,
+    handler: async (request, control, _match, _settings, env) => {
+      await requireStudioSession(request, env, control);
+      const body = await readJson(request);
+      const changes = Array.isArray(body.changes)
+        ? body.changes.filter((c): c is string => typeof c === "string" && c.trim().length > 0)
+        : ["Update site from Design Studio"];
+      const current = await control.currentRelease();
+      const rawFiles =
+        typeof body.files === "object" && body.files !== null && !Array.isArray(body.files)
+          ? (body.files as Record<string, string>)
+          : ((await studioFor(env).getDraft())?.files ?? current.files);
+      const edits: Record<string, string | null> = {};
+      for (const path of new Set([...Object.keys(current.files), ...Object.keys(rawFiles)])) {
+        const nextVal = rawFiles[path];
+        if (nextVal === undefined) {
+          edits[path] = null;
+        } else if (nextVal !== current.files[path]) {
+          edits[path] = nextVal;
+        }
+      }
+      const plan = await control.changePlan({ changes, files: edits });
+      return json(200, plan);
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/studio\/upload$/,
+    handler: async (request, control, _match, _settings, env) => {
+      await requireStudioSession(request, env, control);
+      const form = await request.formData();
+      const file = form.get("file");
+      if (!(file instanceof File)) {
+        throw new Refusal("BAD_REQUEST", "Expected a multipart file upload.");
+      }
+      const alt = String(form.get("alt") ?? file.name).trim() || "Uploaded image";
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const record = await mediaFor(env).ingestUploadedBytes({ bytes, alt, source: "studio" });
+      return json(200, { record });
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/studio\/preview(\/.*)?$/,
+    handler: async (request, control, match, _settings, env) => {
+      await requireStudioSession(request, env, control);
+      const current = await control.currentRelease();
+      const draft = await studioFor(env).getDraft();
+      const files = draft?.files ?? current.files;
+      const subpath = match[1] ?? "/";
+      return renderFilesPreview(files, subpath, env.SITE_ORIGIN, env, "/api/studio/media");
+    },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/studio\/media\/(.+)$/,
+    handler: async (request, control, match, _settings, env) => {
+      await requireStudioSession(request, env, control);
+      const rewritten = new Request(`${env.SITE_ORIGIN}/media/${match[1] ?? ""}`, {
+        method: request.method,
+        headers: request.headers,
+      });
+      return mediaFor(env).serveMedia(rewritten, new Set(), { allowUnreferenced: true });
+    },
+  },
+  // --- One-time phone upload link ---
+  {
+    method: "GET",
+    pattern: new RegExp(`^/upload/${UPLOAD_TOKEN}$`),
+    handler: async (_request, _control, match, _settings, env) => {
+      const token = match[1] ?? "";
+      const media = mediaFor(env);
+      const check = await media.validateUploadToken(token);
+      if (!check.valid) {
+        return new Response(media.renderUploadExpiredPage(), {
+          status: 410,
+          headers: PAGE_HEADERS,
+        });
+      }
+      return new Response(media.renderUploadPage(token, check.altHint), {
+        headers: STUDIO_AND_REVIEW_HEADERS,
+      });
+    },
+  },
+  {
+    method: "POST",
+    pattern: new RegExp(`^/upload/${UPLOAD_TOKEN}$`),
+    handler: async (request, _control, match, _settings, env) => {
+      const token = match[1] ?? "";
+      const form = await request.formData();
+      const file = form.get("file");
+      if (!(file instanceof File)) {
+        throw new Refusal("BAD_REQUEST", "Select a photo before uploading.");
+      }
+      const alt = String(form.get("alt") ?? file.name).trim() || "Uploaded photo";
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const record = await mediaFor(env).completeUploadToken(token, bytes, alt);
+      return json(200, { ref: `image:${record.hash}`, record });
+    },
+  },
+  // --- Passkey setup, add, recover ---
   {
     method: "GET",
     pattern: /^\/setup$/,
@@ -349,6 +684,7 @@ async function controlRoutes(request: Request, env: CmsEnv): Promise<Response> {
       controlFor(env, settings),
       pathname.match(route.pattern) ?? ([] as unknown as RegExpMatchArray),
       settings,
+      env,
     );
   } catch (error) {
     return refusalResponse(error);
@@ -358,8 +694,10 @@ async function controlRoutes(request: Request, env: CmsEnv): Promise<Response> {
 async function mcp(request: Request, env: CmsEnv, grantGeneration: number): Promise<Response> {
   let control: SiteControl;
   let admitted: boolean;
+  let settings: Settings;
   try {
-    control = controlFor(env, await readSettings(env.DB));
+    settings = await readSettings(env.DB);
+    control = controlFor(env, settings);
     admitted = await control.admitsGeneration(grantGeneration);
   } catch (error) {
     return refusalResponse(error);
@@ -381,7 +719,10 @@ async function mcp(request: Request, env: CmsEnv, grantGeneration: number): Prom
       },
     );
   }
-  return handleMcp(request, control);
+  return handleMcp(request, control, {
+    media: mediaFor(env),
+    leads: leadsFor(env, settings),
+  });
 }
 
 async function authorizePage(request: Request, env: CmsEnv): Promise<Response> {
@@ -480,6 +821,7 @@ async function recoverAndDisconnectApps(request: Request, env: CmsEnv): Promise<
     const code = stringField(await readJson(request), "code") ?? "";
     const client = request.headers.get("cf-connecting-ip") ?? "unknown";
     recovered = await controlFor(env, settings).recoverWithCode(code.trim(), client);
+    await studioFor(env).revokeAllSessions();
   } catch (error) {
     return refusalResponse(error);
   }
@@ -572,15 +914,64 @@ function isControlRequest(url: URL, env: CmsEnv): boolean {
 }
 
 async function serveSite(request: Request, env: CmsEnv, url: URL): Promise<Response> {
+  const { site } = configuration();
   const siteHost = workersDevHost(env);
-  const previewSecret = isPreviewHost(url.hostname, siteHost)
-    ? ((await readSettings(env.DB)).PREVIEW_SECRET ?? "")
-    : "";
-  return configuration().site.fetch(request, {
-    SITE_HOST: siteHost,
-    PREVIEW_SECRET: previewSecret,
-    CF_VERSION_METADATA: env.CF_VERSION_METADATA,
-  });
+  const preview = isPreviewHost(url.hostname, siteHost);
+  const normalizedPath =
+    url.pathname.length > 1 && url.pathname.endsWith("/")
+      ? url.pathname.slice(0, -1)
+      : url.pathname;
+  const needsLeadToken = site.contactRoutes.has(normalizedPath);
+  const settings =
+    preview || needsLeadToken || (request.method === "POST" && url.pathname === "/leads")
+      ? await readSettings(env.DB)
+      : null;
+  const previewSecret = preview ? (settings?.PREVIEW_SECRET ?? "") : "";
+
+  if (preview) {
+    const gated = await previewGate(
+      request,
+      {
+        SITE_HOST: siteHost,
+        PREVIEW_SECRET: previewSecret,
+        CF_VERSION_METADATA: env.CF_VERSION_METADATA,
+      },
+      Date.now(),
+    );
+    if (gated !== null) return gated;
+  }
+
+  if (request.method === "POST" && url.pathname === "/leads") {
+    return leadsFor(env, settings ?? (await readSettings(env.DB))).handleSubmit(request);
+  }
+
+  if (request.method === "GET" && url.pathname.startsWith("/media/")) {
+    return mediaFor(env).serveMedia(request, site.referencedMedia);
+  }
+
+  if (request.method === "GET" && url.pathname.startsWith("/fonts/")) {
+    return serveFontRequest(
+      request,
+      env.MEDIA_BUCKET === undefined ? {} : { bucket: env.MEDIA_BUCKET as unknown as R2Bucket },
+    );
+  }
+
+  const leadToken =
+    needsLeadToken && settings !== null ? leadsFor(env, settings).issueToken() : undefined;
+  const mediaMeta = site.referencedMedia.size > 0 ? await mediaFor(env).getMediaMap() : undefined;
+
+  return site.fetch(
+    request,
+    {
+      SITE_HOST: siteHost,
+      PREVIEW_SECRET: previewSecret,
+      CF_VERSION_METADATA: env.CF_VERSION_METADATA,
+    },
+    {
+      ...(mediaMeta === undefined ? {} : { mediaMeta }),
+      ...(leadToken === undefined ? {} : { leadToken }),
+    },
+  );
 }
 
 const handler = {

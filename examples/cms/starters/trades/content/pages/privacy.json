@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "title": "Privacy Policy — Alder & Pine Electric LLC",
+  "description": "How Alder & Pine Electric LLC collects, uses, and safeguards contact details submitted for electrical estimates and service scheduling in Marysville, WA.",
+  "sections": [
+    {
+      "id": "privacy-policy",
+      "type": "prose",
+      "variant": "legal",
+      "surface": "default",
+      "eyebrow": "Legal & Data Handling",
+      "heading": "Privacy Policy",
+      "subtitle": "Plain-English disclosure of how Alder & Pine Electric LLC handles your contact and project information.",
+      "updatedAt": "2026-01-15",
+      "markdown": "### Information You Share With Us\n\nWhen you submit an estimate request on our website, call our Marysville dispatch desk, or email project plans to `dispatch@alderpine-electric.example`, we collect only the contact details and job-site information you provide—such as your name, phone number, email address, property location, and electrical project scope.\n\n### How We Use Your Information\n\nWe use your information strictly to:\n\n- Prepare written electrical estimates and project proposals.\n- Schedule on-site walkthroughs, service calls, and Washington L&I permit inspections.\n- Coordinate utility disconnects and reconnects with Snohomish County PUD when authorized by you.\n- Maintain warranty records for our five-year workmanship guarantee.\n\n### No Tracking Scripts or Data Resale\n\nThis website uses zero third-party advertising trackers, behavioral cookies, or lead-broker resale networks. Interactive location maps load only when you explicitly request them. We never sell, rent, or trade customer contact lists.\n\n### Questions or Deletion Requests\n\nTo review, update, or request removal of your contact records (excluding statutory permit and warranty archives required under Washington law), email `dispatch@alderpine-electric.example` or call `(360) 555-0148`."
+    }
+  ]
+}

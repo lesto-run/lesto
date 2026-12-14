@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { escape } from "../src/escape";
 import { LestoError, SeoError } from "../src/errors";
-import { jsonLd } from "../src/json-ld";
+import { faqPageJsonLd, jsonLd, localBusinessJsonLd } from "../src/json-ld";
 import { metaTags } from "../src/meta-tags";
 import { ogImage } from "../src/og-image";
 import { robots } from "../src/robots";
@@ -328,5 +328,160 @@ describe("jsonLd", () => {
 
     expect(html).not.toContain("</script><script>");
     expect(html).toContain("\\u003c/script>\\u003cscript>");
+  });
+});
+
+describe("localBusinessJsonLd", () => {
+  it("defaults to LocalBusiness and omits absent optional fields", () => {
+    const html = localBusinessJsonLd({ name: "Alder & Pine Electric" });
+    const payload = JSON.parse(
+      html.replace(/^<script type="application\/ld\+json">/, "").replace(/<\/script>$/, ""),
+    ) as Record<string, unknown>;
+
+    expect(payload).toEqual({
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: "Alder & Pine Electric",
+    });
+  });
+
+  it("emits every typed field for a rich LocalBusiness subtype", () => {
+    const html = localBusinessJsonLd({
+      type: "Electrician",
+      name: "Alder & Pine Electric",
+      description: "Licensed electrical contractor since 1991.",
+      url: "https://alderpine.example",
+      telephone: "+1-360-555-0148",
+      email: "hello@alderpine.example",
+      image: "https://alderpine.example/og.svg",
+      priceRange: "$$",
+      address: {
+        streetAddress: "412 Cedar Ave",
+        addressLocality: "Marysville",
+        addressRegion: "WA",
+        postalCode: "98270",
+        addressCountry: "US",
+      },
+      geo: { latitude: 48.0518, longitude: -122.1771 },
+      openingHours: ["Mo-Fr 07:30-17:00"],
+      areaServed: ["Snohomish County", "Cascade Valley"],
+      sameAs: ["https://instagram.com/alderpine"],
+      services: [
+        {
+          name: "Panel Upgrade",
+          description: "200A residential panel upgrade",
+          price: "2800",
+          priceCurrency: "USD",
+        },
+        { name: "Emergency Repair" },
+      ],
+      aggregateRating: { ratingValue: 4.9, reviewCount: 142, bestRating: 5 },
+    });
+
+    const payload = JSON.parse(
+      html.replace(/^<script type="application\/ld\+json">/, "").replace(/<\/script>$/, ""),
+    ) as Record<string, unknown>;
+
+    expect(payload["@type"]).toBe("Electrician");
+    expect(payload.address).toEqual({
+      "@type": "PostalAddress",
+      streetAddress: "412 Cedar Ave",
+      addressLocality: "Marysville",
+      addressRegion: "WA",
+      postalCode: "98270",
+      addressCountry: "US",
+    });
+    expect(payload.geo).toEqual({
+      "@type": "GeoCoordinates",
+      latitude: 48.0518,
+      longitude: -122.1771,
+    });
+    expect(payload.areaServed).toEqual([
+      { "@type": "AdministrativeArea", name: "Snohomish County" },
+      { "@type": "AdministrativeArea", name: "Cascade Valley" },
+    ]);
+    expect(payload.hasOfferCatalog).toEqual({
+      "@type": "OfferCatalog",
+      name: "Alder & Pine Electric Services",
+      itemListElement: [
+        {
+          "@type": "Offer",
+          price: "2800",
+          priceCurrency: "USD",
+          itemOffered: {
+            "@type": "Service",
+            name: "Panel Upgrade",
+            description: "200A residential panel upgrade",
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Emergency Repair",
+          },
+        },
+      ],
+    });
+    expect(payload.aggregateRating).toEqual({
+      "@type": "AggregateRating",
+      ratingValue: 4.9,
+      reviewCount: 142,
+      bestRating: 5,
+    });
+  });
+
+  it("omits empty arrays and optional subfields when not supplied", () => {
+    const html = localBusinessJsonLd({
+      name: "Atelier Marceau",
+      address: {
+        streetAddress: "88 NW Flanders St",
+        addressLocality: "Portland",
+        addressRegion: "OR",
+        postalCode: "97209",
+      },
+      openingHours: [],
+      areaServed: [],
+      sameAs: [],
+      services: [],
+      aggregateRating: { ratingValue: 5, reviewCount: 12 },
+    });
+
+    const payload = JSON.parse(
+      html.replace(/^<script type="application\/ld\+json">/, "").replace(/<\/script>$/, ""),
+    ) as Record<string, unknown>;
+
+    expect(payload.openingHours).toBeUndefined();
+    expect(payload.areaServed).toBeUndefined();
+    expect(payload.sameAs).toBeUndefined();
+    expect(payload.hasOfferCatalog).toBeUndefined();
+    expect((payload.address as Record<string, unknown>).addressCountry).toBeUndefined();
+    expect((payload.aggregateRating as Record<string, unknown>).bestRating).toBe(5);
+  });
+});
+
+describe("faqPageJsonLd", () => {
+  it("renders a valid FAQPage schema with Question and Answer items", () => {
+    const html = faqPageJsonLd([
+      { question: "Are you licensed?", answer: "Yes, WA license #ALDERPE842KL." },
+    ]);
+    const payload = JSON.parse(
+      html.replace(/^<script type="application\/ld\+json">/, "").replace(/<\/script>$/, ""),
+    ) as Record<string, unknown>;
+
+    expect(payload).toEqual({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "Are you licensed?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes, WA license #ALDERPE842KL.",
+          },
+        },
+      ],
+    });
   });
 });

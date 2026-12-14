@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "businessType": "Electrician",
+  "legalName": "Alder & Pine Electric LLC",
+  "foundedYear": 1991,
+  "licenseNumber": "ALDERPE842KL",
+  "phone": "(360) 555-0148",
+  "email": "dispatch@alderpine-electric.example",
+  "priceRange": "$$",
+  "address": {
+    "street": "412 Cedar Ave",
+    "city": "Marysville",
+    "region": "WA",
+    "postalCode": "98270",
+    "country": "US"
+  },
+  "geo": {
+    "lat": 48.0518,
+    "lng": -122.1771
+  },
+  "hours": [
+    {
+      "days": "Mo-Fr",
+      "opens": "07:30",
+      "closes": "17:00",
+      "label": "Monday – Friday"
+    },
+    {
+      "days": "Sa",
+      "opens": "08:00",
+      "closes": "13:00",
+      "label": "Saturday"
+    }
+  ],
+  "serviceAreas": [
+    "Marysville, WA",
+    "Snohomish County",
+    "Everett, WA",
+    "Lake Stevens, WA",
+    "Cascade Valley & Arlington"
+  ],
+  "services": [
+    {
+      "slug": "services/multi-family",
+      "name": "Multi-Family Ground-Up & Meter Banks",
+      "summary": "Complete rough-in, modular meter stacks, corridor lighting, and EV-ready parking distribution for townhomes and 12-to-120-unit apartment buildings.",
+      "price": "$85k – $650k per project",
+      "duration": "Multi-phase schedule",
+      "category": "Multi-Family"
+    },
+    {
+      "slug": "services/commercial",
+      "name": "Commercial Tenant Improvements & Switchgear",
+      "summary": "Three-phase service upgrades, restaurant and medical buildouts, Washington Energy Code lighting controls, and after-hours utility cutovers.",
+      "price": "$4,500 – $180k",
+      "duration": "1 – 12 weeks",
+      "category": "Commercial"
+    },
+    {
+      "slug": "services/residential",
+      "name": "200A & 400A Residential Panel Upgrades",
+      "summary": "Full service entrance replacements, copper-bus load centers, whole-home surge protection, grounding updates, and Snohomish PUD coordination.",
+      "price": "$3,400 – $6,800",
+      "duration": "1 – 2 days",
+      "category": "Residential"
+    },
+    {
+      "slug": "services/residential",
+      "name": "Level 2 EV Charger & Load Management",
+      "summary": "NEC Article 220 load calculation, dedicated 60A hardwired wall-connector installation, and dynamic load sharing when panel capacity is tight.",
+      "price": "$950 – $2,200",
+      "duration": "Half day",
+      "category": "Residential"
+    },
+    {
+      "slug": "services/residential",
+      "name": "Standby Generator & Transfer Switches",
+      "summary": "Manual interlock kits, critical-load subpanels, and automatic transfer switches engineered to keep heat pumps, wells, and refrigeration online.",
+      "price": "$1,600 – $5,400",
+      "duration": "1 day",
+      "category": "Residential"
+    },
+    {
+      "slug": "services/residential",
+      "name": "Troubleshooting, Rewiring & Safety Inspections",
+      "summary": "Diagnostic fault tracing, aluminum and knob-and-tube remediation, AFCI/GFCI circuit modernization, and pre-sale L&I safety audits.",
+      "price": "$225 diagnostic · written flat quote",
+      "duration": "Same-week dispatch",
+      "category": "Service"
+    }
+  ],
+  "mapEmbedUrl": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d42617.9!2d-122.1771!3d48.0518!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2sMarysville%2C%20WA!5e0!3m2!1sen!2sus!4v1700000000000",
+  "aggregateRating": {
+    "rating": 4.9,
+    "count": 148
+  }
+}

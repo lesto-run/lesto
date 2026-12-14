@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "title": "Privacy Notice — Atelier Marceau Architecture PC",
+  "description": "How Atelier Marceau Architecture PC protects confidential commission briefs, contact details, and studio correspondence in Portland and Kyoto.",
+  "sections": [
+    {
+      "id": "studio-privacy",
+      "type": "prose",
+      "variant": "legal",
+      "surface": "default",
+      "eyebrow": "Studio Governance",
+      "heading": "Privacy Notice",
+      "subtitle": "Confidentiality and data handling practices for Atelier Marceau Architecture PC.",
+      "updatedAt": "2026-01-10",
+      "markdown": "### Studio Confidentiality\n\nAtelier Marceau Architecture PC treats every architectural inquiry, site location, budget outline, and institutional brief shared through our website or sent to `studio@atelier-marceau.example` as confidential studio correspondence.\n\n### Minimal Collection\n\nWe collect only the contact details and project context you voluntarily submit when requesting a consultation or press materials. We use this information exclusively to evaluate commission fit, arrange studio meetings, and respond to your correspondence.\n\n### Zero Third-Party Trackers\n\nThis site contains no advertising pixels, behavioral analytics scripts, or third-party data brokers. Embedded location maps remain dormant until you explicitly choose to load them.\n\n### Records & Contact\n\nTo request deletion or amendment of any inquiry record, contact Atelier Marceau Architecture PC at 88 NW Flanders St, Suite 300, Portland, OR 97209, email `studio@atelier-marceau.example`, or call `(503) 555-0192`."
+    }
+  ]
+}

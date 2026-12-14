@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "title": "Private Residences & Timber Pavilions — Atelier Marceau",
+  "description": "Case studies of private timber residences and courtyard houses by Atelier Marceau across Hood River Gorge, the Willamette Valley, and the Oregon Coast.",
+  "ogImage": "/assets/hero-pavilion.webp",
+  "sections": [
+    {
+      "id": "res-comm-hero",
+      "type": "hero",
+      "variant": "split",
+      "surface": "default",
+      "eyebrow": "Typology · Private Residences",
+      "headline": "Quiet timber homes anchored to stone, wind, and horizon.",
+      "subheadline": "Our residential commissions pair heavy Douglas fir framing, basalt masonry plinths, and calibrated clerestory light so living spaces remain warm and luminous through Pacific Northwest winters.",
+      "primaryCta": {
+        "label": "Discuss a residential site",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Explore cultural commissions",
+        "href": "/commissions/cultural",
+        "style": "outline"
+      },
+      "media": {
+        "image": "/assets/hero-pavilion.webp",
+        "alt": "Hood River Cedar Pavilion glowing softly at twilight with cantilevered timber eaves and floor-to-ceiling glazing overlooking forested basalt cliffs",
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": "3/2"
+      }
+    },
+    {
+      "id": "residences-study",
+      "type": "prose",
+      "variant": "case-study",
+      "surface": "muted",
+      "eyebrow": "Monograph Case Study",
+      "heading": "Hood River Cedar Pavilion — 3,450 sq ft on a Basalt Bluff",
+      "subtitle": "Siting a wind-sheltered courtyard residence 400 feet above the Columbia River Gorge without interrupting the native oak and ponderosa canopy.",
+      "updatedAt": "2026-02-02",
+      "markdown": "### Site & Climate Strategy\n\nThe Hood River bluff endures 45-knot winter east winds alongside bright summer afternoon glare. Rather than exposing a tall glass facade to the gorge, we anchored the house into a low board-formed concrete and local basalt plinth and wrapped the living pavilion around a recessed moss-and-gravel courtyard.\n\n### Tectonic Resolution\n\n- **Structure:** Precision-milled Oregon Douglas fir glulam bents spaced on a four-foot modular grid, eliminating steel moment frames and exposing honest timber joinery throughout.\n- **Envelope:** Charred western red cedar (*yakisugi*) rain-screen siding over continuous wood-fiber insulation achieves an airtight `0.78 ACH50` passive-grade shell.\n- **Daylighting:** A continuous north-facing clerestory spine bounces winter sky light down hand-troweled lime-plaster gallery walls, reducing daytime artificial lighting to near zero.\n- **Interior Craft:** Quarter-sawn white oak cabinetry, a honed Jura limestone hearth, and cast-bronze pulls fabricated in Portland establish tactile continuity from entry to bath.\n\n### Built Performance\n\nRecognized with the 2025 AIA Northwest & Pacific Honor Award, the residence operates at 66% lower annual heating energy than an equivalent Oregon code-baseline home."
+    },
+    {
+      "id": "res-comm-cta",
+      "type": "cta-band",
+      "variant": "editorial-banner",
+      "surface": "default",
+      "eyebrow": "Residential Inquiries",
+      "heading": "Planning a ground-up residence in Oregon or Washington?",
+      "body": "We begin every residential engagement with a six-week Site Feasibility & Daylight Study before full architectural design.",
+      "primaryCta": {
+        "label": "Inquire about feasibility",
+        "href": "/contact",
+        "style": "primary"
+      },
+      "secondaryCta": {
+        "label": "Call studio · (503) 555-0192",
+        "href": "tel:+15035550192",
+        "style": "outline"
+      }
+    }
+  ]
+}

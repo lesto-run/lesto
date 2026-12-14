@@ -10,6 +10,12 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS lease (id INTEGER PRIMARY KEY CHECK (id = 1), holder TEXT, until INTEGER NOT NULL)",
   "INSERT OR IGNORE INTO lease (id, holder, until) VALUES (1, NULL, 0)",
   SETTINGS_TABLE_SQL,
+  "CREATE TABLE IF NOT EXISTS media (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, bytes INTEGER NOT NULL, alt TEXT NOT NULL, source TEXT NOT NULL, variants_json TEXT NOT NULL, created_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS upload_tokens (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, alt_hint TEXT NOT NULL DEFAULT '')",
+  "CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, service TEXT NOT NULL, message TEXT NOT NULL, meta_json TEXT NOT NULL, ip_hash TEXT NOT NULL, created_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS lead_rate_limits (client_key TEXT PRIMARY KEY, attempts_json TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS studio_drafts (id TEXT PRIMARY KEY, base_release INTEGER NOT NULL, files_json TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS studio_sessions (token_hash TEXT PRIMARY KEY, credential_id TEXT NOT NULL, expires_at INTEGER NOT NULL, generation INTEGER NOT NULL)",
 ];
 
 // Values the operator sets and rotates. They live in D1, not in Worker secrets: a Worker secret change makes a new
@@ -66,7 +72,7 @@ export class LeaseLostError extends Error {}
 
 const readySchemas = new WeakSet<D1Database>();
 
-async function ensureSchema(db: D1Database): Promise<void> {
+export async function ensureSchema(db: D1Database): Promise<void> {
   if (readySchemas.has(db)) return;
   await db.batch(SCHEMA.map((statement) => db.prepare(statement)));
   readySchemas.add(db);

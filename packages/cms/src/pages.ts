@@ -1,6 +1,9 @@
 import type { ConsentDescription } from "@cloudflare/workers-oauth-provider";
 
-import type { FileEdit, PlanView } from "./core";
+import type { AffectedRouteLink, FileEdit, PlanView } from "./core";
+import type { SiteCheckReport } from "./check";
+import type { Files } from "./content";
+import { renderReviewPage } from "./review-page";
 
 function escapeHtml(text: string): string {
   return text
@@ -45,83 +48,36 @@ function page(title: string, body: string, script: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body>${body}<script>${WEBAUTHN_HELPERS}${script}</script></body></html>`;
 }
 
-function fileEditHtml(edit: FileEdit): string {
-  const before =
-    edit.before === null ? "" : `<p class="muted">Before</p><pre>${escapeHtml(edit.before)}</pre>`;
-  const after =
-    edit.after === null
-      ? "<p>This page is removed.</p>"
-      : `<p class="muted">After</p><pre>${escapeHtml(edit.after)}</pre>`;
-  return `<details><summary>${escapeHtml(edit.change)}: ${escapeHtml(edit.path)}</summary>${before}${after}</details>`;
-}
-
-function statusLine(view: PlanView): string {
-  switch (view.status) {
-    case "planned":
-      return "";
-    case "publishing":
-      return `Approved. Publishing did not finish yet.${view.publishError === undefined ? "" : ` (${escapeHtml(view.publishError)})`}`;
-    case "published":
-      return "This change is live.";
-    case "discarded":
-      return "This plan was dropped. Your site did not change.";
-  }
+export interface ReviewPageExtras {
+  readonly affectedRoutes?: readonly AffectedRouteLink[];
+  readonly beforeFiles?: Files;
+  readonly afterFiles?: Files;
+  readonly checkReport?: SiteCheckReport;
+  readonly embeddedPreviewBase?: string;
+  readonly embeddedBeforeBase?: string;
 }
 
 export function reviewPage(
   view: PlanView,
   edits: readonly FileEdit[],
   previewLink: string,
+  extras?: ReviewPageExtras,
 ): string {
-  const isUndo = view.kind === "undo";
-  const changes = view.changes.map((change) => `<li>${escapeHtml(change)}</li>`).join("");
-  const body = `
-<h1>${isUndo ? "Undo the last change?" : "Your AI wants to change your site"}</h1>
-<ul>${changes}</ul>
-<a class="preview" id="preview-link" href="${escapeHtml(previewLink)}" target="_blank" rel="noopener">See the preview</a>
-<p class="muted">The preview is the exact version that goes live when you approve. It cannot change after you look at it. The link opens it for 30 minutes; keep it private.</p>
-${view.status === "planned" ? `<button id="approve" type="button">${isUndo ? "Approve undo" : "Approve and publish"}</button>` : ""}
-${view.status === "publishing" ? `<button id="retry" type="button">Try publishing again</button>` : ""}
-<p id="status" data-state="${escapeHtml(view.status)}">${statusLine(view)}</p>
-<h2>Exact text</h2>
-${edits.map(fileEditHtml).join("")}
-<p class="muted">Live site: <a href="${escapeHtml(view.productionUrl ?? "")}" target="_blank" rel="noopener">${escapeHtml(view.productionUrl ?? "")}</a></p>`;
-  const script = `
-const planPath = "/api/plans/${view.planId}";
-function showResult(result) {
-  if (result.status === "published") { setStatus("Live now.", "published"); return; }
-  location.reload();
-}
-function showError(error, prefix, button) {
-  if (error.code === undefined) { setStatus("Connection lost. Checking…", "pending"); location.reload(); return; }
-  setStatus(prefix + error.message, "refused");
-  button.disabled = false;
-}
-const approveButton = document.getElementById("approve");
-if (approveButton) approveButton.addEventListener("click", async () => {
-  approveButton.disabled = true;
-  setStatus("Waiting for your passkey…", "pending");
-  try {
-    const { options } = await postJson(planPath + "/approve/options");
-    const response = await assertWith(options);
-    setStatus("Publishing…", "pending");
-    const result = await postJson(planPath + "/approve/verify", { response });
-    approveButton.remove();
-    showResult(result);
-  } catch (error) {
-    showError(error, "Not approved: ", approveButton);
-  }
-});
-const retryButton = document.getElementById("retry");
-if (retryButton) retryButton.addEventListener("click", async () => {
-  retryButton.disabled = true;
-  try {
-    showResult(await postJson(planPath + "/publish/retry"));
-  } catch (error) {
-    showError(error, "Not published: ", retryButton);
-  }
-});`;
-  return page(isUndo ? "Undo the last change" : "Review a change", body, script);
+  return renderReviewPage({
+    view,
+    edits,
+    previewLink,
+    ...(extras?.affectedRoutes === undefined ? {} : { affectedRoutes: extras.affectedRoutes }),
+    ...(extras?.beforeFiles === undefined ? {} : { beforeFiles: extras.beforeFiles }),
+    ...(extras?.afterFiles === undefined ? {} : { afterFiles: extras.afterFiles }),
+    ...(extras?.checkReport === undefined ? {} : { checkReport: extras.checkReport }),
+    ...(extras?.embeddedPreviewBase === undefined
+      ? {}
+      : { embeddedPreviewBase: extras.embeddedPreviewBase }),
+    ...(extras?.embeddedBeforeBase === undefined
+      ? {}
+      : { embeddedBeforeBase: extras.embeddedBeforeBase }),
+  });
 }
 
 export function consentPage(input: ConsentDescription & { handle: string }): string {

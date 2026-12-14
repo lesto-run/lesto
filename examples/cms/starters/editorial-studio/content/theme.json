@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kit": "editorial-studio",
+  "colors": {
+    "background": "oklch(0.965 0.012 85)",
+    "foreground": "oklch(0.17 0.01 60)",
+    "primary": "oklch(0.44 0.13 38)",
+    "accent": "oklch(0.4 0.075 142)",
+    "darkBackground": "oklch(0.18 0.014 55)",
+    "darkForeground": "oklch(0.955 0.012 85)",
+    "darkMuted": "oklch(0.77 0.014 80)"
+  },
+  "typography": {
+    "headingFont": "fraunces",
+    "bodyFont": "manrope",
+    "monoFont": "ibm-plex-mono",
+    "scale": "editorial",
+    "headingWeight": 600,
+    "headingTracking": "tight",
+    "headingCase": "none",
+    "bodyLeading": "relaxed"
+  },
+  "layout": {
+    "containerWidth": "standard",
+    "radius": "none",
+    "density": "spacious",
+    "borderStyle": "hairline",
+    "elevation": "flat",
+    "headerStyle": "editorial-split",
+    "footerStyle": "editorial-statement",
+    "sectionRule": "hairline"
+  },
+  "brand": {
+    "markText": "ATELIER MARCEAU"
+  }
+}
